@@ -1,0 +1,18 @@
+@model ReorderVm
+@{ ViewData["Title"] = "Reorder"; var o = Model.Order; }
+<h1>Reorder #@o.I("order_id")</h1>
+<div class="card" style="max-width:640px">
+    <p>The products of this order (from @o.S("zone_name")) will be put in a new cart. Products or businesses that are not available now are skipped. The address you choose becomes your active address.</p>
+    <form asp-action="Reorder" method="post" class="stack">
+        <input type="hidden" name="orderId" value="@o.I("order_id")" />
+        <label>Deliver to
+            <select name="addressId" required>
+                <option value="">Choose an address…</option>
+                @foreach (var a in Model.Addresses)
+                {
+                    <option value="@a.I("address_id")">@a.S("description") — @a.S("zone_name")@(a.S("zone_name") == o.S("zone_name") ? " ✓ same zone" : " (different zone)")@(a.B("is_active") ? " · active" : "")</option>
+                }
+            </select></label>
+        <div class="row"><button class="btn" type="submit">Create cart</button><a class="btn ghost" asp-action="Index">Back to my orders</a></div>
+    </form>
+</div>

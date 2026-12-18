@@ -1,0 +1,21 @@
+@model Row
+@{ ViewData["Title"] = "Admin home"; bool super = Model.S("role") == "Super Admin"; }
+<h1>Welcome, @Model.S("admin_name")</h1>
+<p class="sub">Role: <b>@Model.S("role")</b>@if (!super) { <text> · Zone: <b>@Model.S("zone_name")</b></text> }</p>
+
+<nav class="jump" aria-label="On this page"><span>JUMP TO</span><a href="#sec-health">Health</a><a href="#sec-stats">Numbers</a><a href="#sec-charts">Charts</a><a href="#sec-links">Quick links</a></nav>
+@await Component.InvokeAsync("Dashboard")
+
+<h2 id="sec-links">Quick links</h2>
+<div class="grid">
+    <a class="tile" asp-controller="AdminAccounts" asp-action="Approvals"><div class="ico">📝</div><b>Business approvals</b><span>Approve or reject new businesses</span></a>
+    <a class="tile" asp-controller="AdminAccounts" asp-action="Businesses"><div class="ico">🏬</div><b>All businesses</b><span>Filter, suspend, reinstate</span></a>
+    @if (super) { <a class="tile" asp-controller="AdminAccounts" asp-action="Admins"><div class="ico">👥</div><b>Admins</b><span>Create admins, assign zones</span></a> }
+    <a class="tile" asp-controller="AdminVouchers" asp-action="Vouchers"><div class="ico">🎟️</div><b>Vouchers</b><span>Issue and view vouchers</span></a>
+    <a class="tile" asp-controller="AdminVouchers" asp-action="Blacklist"><div class="ico">🚫</div><b>Blacklist</b><span>Blacklist or lift customers</span></a>
+    <a class="tile" asp-controller="AdminZones" asp-action="Zones"><div class="ico">🗺️</div><b>Zones</b><span>Delivery fees</span></a>
+    <a class="tile" asp-controller="AdminZones" asp-action="Compare"><div class="ico">📊</div><b>Zone comparison</b><span>Which zone is strongest?</span></a>
+    <a class="tile" asp-controller="AdminZones" asp-action="Revenue"><div class="ico">💰</div><b>Daily revenue</b><span>Where the money came from</span></a>
+    <a class="tile" asp-controller="AdminMarket" asp-action="Riders"><div class="ico">🏍️</div><b>Riders</b><span>Top riders and performance</span></a>
+    <a class="tile" asp-controller="AdminMarket" asp-action="Market"><div class="ico">🛒</div><b>Market</b><span>Best sellers and ratings</span></a>
+</div>

@@ -1,0 +1,20 @@
+@model TableModel
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">@Model.Empty</p>
+}
+else
+{
+    var cols = Model.Columns;
+    <div class="tablewrap">
+        <table>
+            <thead><tr>@foreach (var c in cols) { <th>@Fmt.Head(c)</th> }</tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr>@foreach (var c in cols) { <td>@Fmt.Cell(r.V(c))</td> }</tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

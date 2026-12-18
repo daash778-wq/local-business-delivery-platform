@@ -1,0 +1,39 @@
+@model RidersVm
+@{ ViewData["Title"] = "Riders"; }
+<h1>Riders</h1>
+<p class="sub">Who are the best riders of a period, and who is falling behind?</p>
+@await Html.PartialAsync("_DateRange", new DateRangeVm(Model.From, Model.To))
+<div class="card">
+    <h2>Top riders of the period</h2>
+    @if (Model.Top.Count == 0) { <p class="empty">No delivery was completed in this period.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Rank</th><th>Rider</th><th>Completed deliveries</th></tr></thead>
+            <tbody>
+            @foreach (var t in Model.Top)
+            {
+                <tr><td>@(t.I("rider_rank") == 1 ? "🥇" : t.I("rider_rank") == 2 ? "🥈" : t.I("rider_rank") == 3 ? "🥉" : "#" + t.S("rider_rank"))</td>
+                    <td><b>@t.S("rider_name")</b></td><td>@t.I("completed_delivery_count")</td></tr>
+            }
+            </tbody></table></div>
+    }
+</div>
+<div class="card">
+    <h2>All riders (all time)</h2>
+    <p class="muted">A rider is flagged when they completed fewer deliveries than the average (@Model.AvgDeliveries.ToString("0.#")) or are rated below 3.5.</p>
+    @if (Model.All.Count == 0) { <p class="empty">There is no rider yet.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Rider</th><th>Zone</th><th>Completed deliveries</th><th>Average rating</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.All)
+            {
+                bool slow = r.I("completed_deliveries") < Model.AvgDeliveries, low = r.DN("avg_rating") != null && r.D("avg_rating") < 3.5m;
+                <tr><td><b>@r.S("rider_name")</b></td><td>@r.S("zone_name")</td><td>@r.I("completed_deliveries")</td><td>@Fmt.Stars(r.DN("avg_rating"))</td>
+                    <td>@if (slow || low) { <span class="badge suspended">Falling behind@(low ? " · low rating" : "")</span> } else { <span class="badge active">On track</span> }</td></tr>
+            }
+            </tbody></table></div>
+    }
+</div>

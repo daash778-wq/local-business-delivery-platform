@@ -1,0 +1,74 @@
+@model CustomerDashVm
+@{ ViewData["Title"] = "Home"; var p = Model.Profile!; }
+<nav class="jump" aria-label="On this page"><span>JUMP TO</span>
+    <a href="#sec-overview">Overview</a><a href="#sec-stats">My numbers</a>@if (Model.ActiveOrderId != null) { <a href="#sec-tracker">Live order</a> }<a href="#sec-recent">Recent orders</a><a href="#sec-popular">Most ordered</a><a href="#sec-picks">Picked for you</a>
+</nav>
+<div id="sec-overview" class="card" style="background:var(--red);color:#fff;padding:30px 34px">
+    <span class="tag" style="color:var(--ink)">@(p.S("active_address") == "" ? "NO ADDRESS YET" : p.S("active_address").ToUpper() + (p.S("active_zone") == "" ? "" : ", " + p.S("active_zone").ToUpper()))</span>
+    <h1 style="font-size:50px;margin:12px 0">Hey @p.S("customer_name"),<br /><span style="color:var(--yel)">what's for lunch?</span></h1>
+    <div class="row"><a class="btn yellow" asp-controller="Browse" asp-action="Search">Find a business</a><a class="btn ghost" asp-controller="Browse" asp-action="Categories">Browse by category</a><a class="btn ghost" asp-controller="Orders" asp-action="Index">My orders</a></div>
+</div>
+@if (p.S("active_address") == "") { <div class="warn">Add an address first, so we can show businesses that deliver to you. <a asp-controller="Addresses" asp-action="Index">Add an address</a></div> }
+<div id="sec-stats" class="stats">
+    <div class="stat"><b>@Fmt.Money(p.D("wallet_balance"))</b><span>WALLET</span></div>
+    <div class="stat"><b>@Model.ActiveOrders</b><span>ON THE WAY</span></div>
+    <div class="stat"><b>@Model.TotalOrders</b><span>ORDERS SO FAR</span></div>
+    <div class="stat"><b>@Fmt.Money(Model.TotalSpent)</b><span>SPENT IN TOTAL</span></div>
+    <div class="stat"><b>@Model.Vouchers</b><span>VOUCHERS</span></div>
+    <div class="stat"><b>@Model.CartItems</b><span>ITEMS IN CART</span></div>
+</div>
+@if (Model.ActiveOrderId != null)
+{
+    <div id="sec-tracker" class="card dark">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Order #@Model.ActiveOrderId is on its way</h2><a class="btn small yellow" asp-controller="Orders" asp-action="Index">Track it</a></div>
+        <div class="track" style="margin-top:34px"><div class="trackfill" style="--p:@(Model.ActivePct)%"></div><span class="bike" style="--p:@(Model.ActivePct)%">@await Html.PartialAsync("_Bike")</span></div>
+        <div class="steps" style="margin-top:12px;justify-content:space-between"><span>Placed</span><span>Rider assigned</span><span>Picked up</span><span>Delivered</span></div>
+    </div>
+}
+<div class="dash-grid" style="margin-bottom:26px">
+    <div id="sec-recent" class="card">
+        <h2>Recent orders</h2>
+        @if (Model.Recent.Count == 0) { <p class="empty">No order yet. Your first one is waiting!</p> }
+        @foreach (var o in Model.Recent)
+        {
+            <div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:2px dashed var(--line)">
+                <span><b>#@o.I("order_id")</b> · @Fmt.Cell(o.V("order_date"))</span>
+                <span><span class="badge @Fmt.Badge(o.S("status"))">@o.S("status")</span> <b>@Fmt.Money(o.D("total_amount"))</b></span>
+            </div>
+        }
+        <p><a asp-controller="Orders" asp-action="Index">Track all my orders</a></p>
+    </div>
+    <div class="card">
+        <h2>Quick links</h2>
+        <div class="row">
+            <a class="btn small" asp-controller="Cart" asp-action="Index">Cart (@Model.CartItems)</a>
+            <a class="btn small ghost" asp-controller="Browse" asp-action="Favorites">Favorites (@Model.Favorites)</a>
+            <a class="btn small ghost" asp-controller="Addresses" asp-action="Index">Addresses</a>
+            <a class="btn small ghost" asp-controller="Cards" asp-action="Index">Cards</a>
+        </div>
+    </div>
+</div>
+<h2 id="sec-popular" style="font-size:32px;margin:34px 0 6px">Most ordered <span style="color:var(--red)">right now</span></h2>
+<p class="sub">What everyone on the platform is ordering. Tap Find to see if the business delivers to you.</p>
+@if (Model.Popular.Count == 0) { <p class="empty">Orders will show here as soon as customers start ordering.</p> }
+<div class="foodgrid">
+@foreach (var pp in Model.Popular)
+{
+    <div class="fcard">
+        <div class="fart">@await Html.PartialAsync("_FoodArt", Fmt.FoodKind(pp.S("product_name"), pp.S("business_type")))</div>
+        <div class="fbody"><b>@pp.S("product_name")</b><div class="muted" style="font-size:13px;margin:2px 0 12px">@pp.S("business_name")</div>
+            <div class="row" style="justify-content:space-between"><span class="pill">@pp.I("units_sold") sold</span><a class="btn small yellow" asp-controller="Browse" asp-action="Search" asp-route-q="@pp.S("business_name")">Find</a></div></div>
+    </div>
+}
+</div>
+<h2 id="sec-picks" style="font-size:32px;margin:40px 0 18px">Picked <span style="color:var(--red)">for you</span></h2>
+@if (Model.Picks.Count == 0) { <p class="empty">Order something and we will learn what you like.</p> }
+<div class="foodgrid">
+@foreach (var r in Model.Picks)
+{
+    <div class="fcard">
+        <div class="fart">@await Html.PartialAsync("_FoodArt", Fmt.FoodKind(r.S("product_name"), r.S("category")))</div>
+        <div class="fbody"><b>@r.S("product_name")</b><div class="muted" style="font-size:13px;margin:2px 0 10px">@r.S("business_name")</div><b style="font:400 20px 'Archivo Black',Impact,sans-serif">@Fmt.Money(r.D("final_price"))</b></div>
+    </div>
+}
+</div>

@@ -1,0 +1,41 @@
+@model BlacklistVm
+@{ ViewData["Title"] = "Blacklist"; }
+<h1>Blacklist</h1>
+<div class="card">
+    <h2>Blacklist a customer</h2>
+    <form class="cols" asp-action="BlacklistCustomer" method="post"
+          data-confirm="Blacklist this customer? They will not be able to order, their open orders will be cancelled and refunded, and their unused vouchers will be deleted.">
+        <label>Customer
+            <select name="customerId" required>
+                <option value="">Choose a customer…</option>
+                @foreach (var c in Model.Customers) { <option value="@c.I("customer_id")">@c.S("customer_name") (@c.S("username")) @(c.S("active_zone") == "" ? "" : "· " + c.S("active_zone"))</option> }
+            </select></label>
+        <label>Reason <input name="reason" required maxlength="255" placeholder="Why is this customer blacklisted?" /></label>
+        <div style="grid-column:1/-1"><button class="btn danger" type="submit">Blacklist</button></div>
+    </form>
+</div>
+<div class="card">
+    <h2>Blacklisted customers</h2>
+    @if (Model.Blacklisted.Count == 0) { <p class="empty">No customer is blacklisted.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Customer</th><th>Reason</th><th>Blacklisted by</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var b in Model.Blacklisted)
+            {
+                <tr><td><b>@b.S("customer_name")</b></td><td>@b.S("reason")</td><td>@b.S("blacklisted_by")</td>
+                    <td>
+                    @if (b.I("admin_id") == Model.MyId)
+                    {
+                        <form class="inline" asp-action="LiftBlacklist" method="post" data-confirm="Lift the blacklist of @b.S("customer_name")? They will be able to order again.">
+                            <input type="hidden" name="customerId" value="@b.I("customer_id")" />
+                            <button class="btn good small" type="submit">Lift blacklist</button>
+                        </form>
+                    }
+                    else { <span class="muted">Only @b.S("blacklisted_by") can lift it</span> }
+                    </td></tr>
+            }
+            </tbody></table></div>
+    }
+</div>

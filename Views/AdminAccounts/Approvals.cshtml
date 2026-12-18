@@ -1,0 +1,25 @@
+@model List<Row>
+@{ ViewData["Title"] = "Business approvals"; }
+<h1>Businesses awaiting approval</h1>
+<p class="sub">Approve a business to make it visible to customers, or reject it. A rejected partner can fix the details and register again.</p>
+<div class="card">
+@if (Model.Count == 0) { <p class="empty">No business is waiting for approval. 🎉</p> }
+else
+{
+    <div class="tablewrap"><table>
+        <thead><tr><th>Business</th><th>Type</th><th>Zone</th><th>Partner</th><th>Decision</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td><b>@r.S("business_name")</b></td><td>@r.S("business_type")</td><td>@r.S("zone_name")</td><td>@r.S("partner_name")</td>
+                <td class="row">
+                    <form class="inline" asp-action="Approve" asp-route-id="@r.I("business_id")" method="post"><button class="btn good small" type="submit">Approve</button></form>
+                    <form class="inline" asp-action="Reject" asp-route-id="@r.I("business_id")" method="post"
+                          data-confirm="Reject @r.S("business_name")? The partner will see it as Rejected and will have to register it again."><button class="btn danger small" type="submit">Reject</button></form>
+                </td>
+            </tr>
+        }
+        </tbody></table></div>
+}
+</div>

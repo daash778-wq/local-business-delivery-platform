@@ -1,0 +1,16 @@
+@model RiderPerformanceVm
+@{ ViewData["Title"] = "My performance"; var e = Model.Earnings; var r = Model.Rating; }
+<h1>My performance</h1>
+<p class="sub">How much did I earn, how fast am I, and how do customers rate me?</p>
+@await Html.PartialAsync("_DateRange", new DateRangeVm(Model.From, Model.To))
+<div class="stats">
+    <div class="stat"><b>@Fmt.Money(e?.D("total_earnings") ?? 0)</b><span>Earnings (80% of delivery fees)</span></div>
+    <div class="stat"><b>@(e?.I("completed_deliveries") ?? 0)</b><span>Completed deliveries</span></div>
+    <div class="stat"><b>@(Model.AvgMinutes == null ? "—" : Model.AvgMinutes + " min")</b><span>Average delivery time</span></div>
+    <div class="stat"><b>@Fmt.Stars(r?.DN("avg_rating"))</b><span>Customer rating (@(r?.I("ratings_count") ?? 0) ratings)</span></div>
+</div>
+@if (r != null && r.I("ratings_count") > 0) { <div class="card"><h2>My ratings</h2>@await Html.PartialAsync("_StarBars", r)</div> }
+<div class="card">
+    <h2>Delivery history</h2>
+    @await Html.PartialAsync("_Table", new TableModel(Model.History) { Empty = "No delivery in this period." })
+</div>

@@ -1,0 +1,57 @@
+@model FavoritesVm
+@{ ViewData["Title"] = "Favorites"; }
+<h1>Favorites and picks for you</h1>
+<div class="card">
+    <h2>My favorite businesses</h2>
+    @if (Model.Businesses.Count == 0) { <p class="empty">No favorite business yet. Open a business and tap “Add to favorites”.</p> }
+    else
+    {
+        <div class="grid">
+        @foreach (var b in Model.Businesses)
+        {
+            <div class="tile"><div class="ico art">@await Html.PartialAsync("_FoodArt", Fmt.FoodKind(b.S("business_name")))</div><b>@b.S("business_name")</b><span>@b.S("zone_name") · <span class="badge @Fmt.Badge(b.S("status"))">@b.S("status")</span></span>
+                <div class="row" style="margin-top:10px">
+                    @if (b.S("status") == "Active") { <a class="btn small" asp-action="Business" asp-route-id="@b.I("business_id")">Open</a> }
+                    <form asp-action="ToggleFavorite" method="post" class="inline" data-confirm="Remove @b.S("business_name") from your favorites?">
+                        <input type="hidden" name="itemId" value="@b.I("business_id")" /><input type="hidden" name="itemType" value="Business" /><input type="hidden" name="back" value="favorites" />
+                        <button class="btn small ghost" type="submit">Remove</button></form></div></div>
+        }
+        </div>
+    }
+</div>
+<div class="card">
+    <h2>My favorite products</h2>
+    @if (Model.Products.Count == 0) { <p class="empty">No favorite product yet.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Product</th><th>Business</th><th></th><th></th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.Products)
+            {
+                <tr><td><b>@p.S("product_name")</b></td><td>@p.S("business_name")</td>
+                    <td>@if (p.B("is_orderable")) { <a class="btn small" asp-action="Search" asp-route-q="@p.S("business_name")">Find business</a> } else { <span class="badge suspended">Not available now</span> }</td>
+                    <td><form asp-action="ToggleFavorite" method="post" class="inline">
+                        <input type="hidden" name="itemId" value="@p.I("product_id")" /><input type="hidden" name="itemType" value="Product" /><input type="hidden" name="back" value="favorites" />
+                        <button class="btn small ghost" type="submit">Remove</button></form></td></tr>
+            }
+            </tbody></table></div>
+    }
+</div>
+<div class="card">
+    <h2>Recommended for you</h2>
+    <p class="muted">Based on the categories you order most, from businesses that deliver to your active address.</p>
+    @if (Model.Recommended.Count == 0) { <p class="empty">No recommendation yet. Order something and we will learn what you like.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Product</th><th>Business</th><th>Category</th><th>Price</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.Recommended)
+            {
+                <tr><td><b>@p.S("product_name")</b></td><td>@p.S("business_name")</td><td>@p.S("category")</td><td>@Fmt.Money(p.D("final_price"))</td>
+                    <td><a class="btn small ghost" asp-action="Search" asp-route-q="@p.S("business_name")">Find business</a></td></tr>
+            }
+            </tbody></table></div>
+    }
+</div>

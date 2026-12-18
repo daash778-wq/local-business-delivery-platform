@@ -1,0 +1,31 @@
+@model CompareVm
+@{
+    ViewData["Title"] = "Zone comparison";
+    var maxOrders = Math.Max(1, Model.Zones.Count == 0 ? 1 : Model.Zones.Max(z => z.Orders));
+}
+<h1>Zone comparison</h1>
+<p class="sub">Which zone is strongest and which needs help? Orders and commission use the dates you choose. Delivery speed is the average over all delivered parts.</p>
+@await Html.PartialAsync("_DateRange", new DateRangeVm(Model.From, Model.To))
+<div class="card">
+@if (Model.Zones.Count == 0) { <p class="empty">No zones to compare.</p> }
+else
+{
+    <div class="tablewrap"><table>
+        <thead><tr><th>Zone</th><th></th><th>Active businesses</th><th>Orders</th><th></th><th>Avg order</th><th>Platform commission</th><th>Avg delivery time</th><th>Delivered parts</th></tr></thead>
+        <tbody>
+        @foreach (var z in Model.Zones.OrderByDescending(x => x.Orders))
+        {
+            <tr>
+                <td><b>@z.Zone</b></td>
+                <td>@if (z.Tag == "Strongest") { <span class="badge active">★ Strongest</span> } else if (z.Tag == "Needs help") { <span class="badge suspended">Needs help</span> }</td>
+                <td>@z.Businesses</td><td>@z.Orders</td>
+                <td><div class="bartrack"><div class="bar" style="width:@(z.Orders * 100 / maxOrders)%"></div></div></td>
+                <td>@(z.AvgOrder == null ? "—" : Fmt.Money(z.AvgOrder.Value))</td>
+                <td>@Fmt.Money(z.Commission)</td>
+                <td>@(z.AvgDelivery == null ? "—" : z.AvgDelivery.Value.ToString("0.#") + " min")</td>
+                <td>@z.Deliveries</td>
+            </tr>
+        }
+        </tbody></table></div>
+}
+</div>

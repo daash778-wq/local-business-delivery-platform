@@ -1,0 +1,12 @@
+@* Model: a row with five_star ... one_star counts. Shows how many customers gave each rating. *@
+@model Row
+@{
+    var counts = new[] { ("5", Model.I("five_star")), ("4", Model.I("four_star")), ("3", Model.I("three_star")), ("2", Model.I("two_star")), ("1", Model.I("one_star")) };
+    var max = Math.Max(1, counts.Max(c => c.Item2));
+}
+<table style="max-width:420px">
+    @foreach (var c in counts)
+    {
+        <tr><td style="width:60px">@c.Item1 ★</td><td><div class="bartrack" style="width:100%"><div class="bar" style="width:@(c.Item2 * 100 / max)%"></div></div></td><td style="width:40px">@c.Item2</td></tr>
+    }
+</table>

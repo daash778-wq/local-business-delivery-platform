@@ -1,0 +1,56 @@
+@model PartnerDashVm
+@{
+    ViewData["Title"] = "Partner home";
+    var b = Model.Biz; var fb = Model.Feedback;
+    decimal revenue = Model.Sales.Sum(s => s.D("revenue_per_product"));
+    decimal max = Model.Sales.Count == 0 ? 1 : Math.Max(1, Model.Sales.Max(s => s.D("revenue_per_product")));
+}
+<h1>Welcome, @Context.Session.GetString("uname") 🌞</h1>
+<p class="sub">Your business dashboard</p>
+@if (b != null)
+{
+    <nav class="jump" aria-label="On this page"><span>JUMP TO</span><a href="#sec-business">My business</a><a href="#sec-stats">Numbers</a><a href="#sec-reports">Revenue and feedback</a><a href="#sec-tools">Tools</a></nav>
+}
+@if (b == null)
+{
+    <div class="card"><h2>You have no business yet</h2><p>Register your business so customers can find you. An admin will review it.</p>
+        <a class="btn" asp-controller="Partner" asp-action="Business">Register my business</a></div>
+}
+else
+{
+    <div id="sec-business" class="card">
+        <h2>@b.S("business_name") <span class="badge @Fmt.Badge(b.S("status"))">@b.S("status")</span></h2>
+        <p class="muted">@b.S("business_type") · @b.S("zone_name") · open @Fmt.Cell(b.V("opening_hour")) – @Fmt.Cell(b.V("closing_hour"))</p>
+        @if (b.S("status") == "Suspended") { <div class="warn"><b>Suspended:</b> @b.S("suspension_reason")</div> }
+        @if (b.S("status") == "Pending") { <p>⏳ Waiting for an admin to approve your business.</p> }
+        @if (b.S("status") == "Rejected") { <div class="warn">Your business was rejected. You can fix the details and register it again.</div> }
+        <p>📞 @(Model.Phones.Count == 0 ? "no phone yet" : string.Join(", ", Model.Phones.Select(p => p.S("phone"))))</p>
+    </div>
+    <div id="sec-stats" class="stats">
+        <div class="stat"><span class="si">💰</span><b>@Fmt.Money(revenue)</b><span>Revenue of top products (120 days)</span></div>
+        <div class="stat"><span class="si">📦</span><b>@Model.ProductsOn / @Model.ProductsTotal</b><span>Products available</span></div>
+        <div class="stat"><span class="si">⭐</span><b>@Fmt.Stars(fb?.DN("avg_rating"))</b><span>Customer rating</span></div>
+        <div class="stat"><span class="si">💬</span><b>@(fb?.I("number_of_feedbacks") ?? 0)</b><span>Feedbacks</span></div>
+    </div>
+    <div id="sec-reports" class="dash-grid" style="margin-bottom:24px">
+        <div class="card">
+            <h2>Top products by revenue</h2>
+            @foreach (var s in Model.Sales)
+            {
+                <div class="mini"><span class="lbl">@s.S("product_name")</span><div class="bartrack"><div class="bar" style="width:@((int)(s.D("revenue_per_product") * 100 / max))%"></div></div><span class="val">@s.D("revenue_per_product").ToString("0")</span></div>
+            }
+            @if (Model.Sales.Count == 0) { <p class="empty">No sales yet in the last 120 days.</p> }
+            <a asp-controller="Partner" asp-action="Performance">Full performance report →</a>
+        </div>
+        <div class="card">
+            <h2>What customers say</h2>
+            @if (fb == null || fb.I("number_of_feedbacks") == 0) { <p class="empty">No feedback yet.</p> }
+            else { @await Html.PartialAsync("_StarBars", fb) }
+        </div>
+    </div>
+}
+<div id="sec-tools" class="grid">
+    <a class="tile" asp-controller="Partner" asp-action="Business"><div class="ico">🏪</div><b>My business</b><span>Status, hours, website, phones</span></a>
+    <a class="tile" asp-controller="Partner" asp-action="Products"><div class="ico">📦</div><b>My products</b><span>Add, edit, discounts</span></a>
+    <a class="tile" asp-controller="Partner" asp-action="Performance"><div class="ico">📈</div><b>Performance</b><span>Revenue and customer feedback</span></a>
+</div>

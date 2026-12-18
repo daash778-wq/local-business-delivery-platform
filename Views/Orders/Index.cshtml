@@ -1,0 +1,89 @@
+@model OrdersVm
+@{ ViewData["Title"] = "My orders"; }
+<h1>My orders</h1>
+<p class="sub">Where is my order now, and when will it arrive?</p>
+@if (Model.Orders.Count > 0)
+{
+    <div class="chips" id="orderchips">
+        <button type="button" class="chip on" data-f="all">All (@Model.Orders.Count)</button>
+        <button type="button" class="chip" data-f="ontheway">🛵 On the way (@Model.Orders.Count(x => x.OnTheWay))</button>
+        <button type="button" class="chip" data-f="delivered">✅ Delivered (@Model.Orders.Count(x => x.Order.S("status") == "Delivered"))</button>
+        <button type="button" class="chip" data-f="cancelled">✖ Cancelled (@Model.Orders.Count(x => x.Order.S("status") == "Cancelled"))</button>
+    </div>
+}
+@if (Model.Orders.Count == 0) { <div class="card center"><h2>No order yet</h2><p>Your orders will appear here.</p><a class="btn" asp-controller="Browse" asp-action="Search">Find a business</a></div> }
+@foreach (var c in Model.Orders)
+{
+    var o = c.Order;
+    var st = o.S("status");
+    <div class="card order-card" data-status="@(c.OnTheWay ? "ontheway" : st == "Delivered" ? "delivered" : "cancelled")">
+        <div class="row" style="justify-content:space-between">
+            <h2 style="margin:0">Order #@o.I("order_id") <span class="badge @Fmt.Badge(st)">@st</span></h2>
+            <span class="muted">@Fmt.Cell(o.V("order_date")) · @o.S("zone_name")</span>
+        </div>
+        @if (c.OnTheWay && c.Eta != null)
+        {
+            var mins = (int)Math.Round((c.Eta.Value - DateTime.Now).TotalMinutes);
+            <p style="margin:10px 0"><b>⏱ Estimated arrival: @c.Eta.Value.ToString("HH:mm")</b>
+               @if (mins > 0) { <span class="muted"> (in about @mins min)</span> } else { <span class="pill">Running late — it should arrive any moment</span> }</p>
+        }
+        @foreach (var p in c.Parts)
+        {
+            var ps = p.S("status");
+            <div style="border-top:1px solid var(--line);padding:10px 0">
+                <div class="row" style="justify-content:space-between">
+                    <b>@p.S("business_name")</b>
+                    <span><span class="badge @Fmt.Badge(ps)">@ps</span> <span class="muted">@Fmt.Money(p.D("total_price") + p.D("delivery_fee")) (delivery @Fmt.Money(p.D("delivery_fee")))</span></span>
+                </div>
+                @if (ps == "Cancelled") { <p class="muted">This part was cancelled.</p> }
+                else
+                {
+                    <div class="steps" style="margin:6px 0">
+                        <span class="step @(ps == "Placed" ? "now" : "done")">Placed</span> →
+                        <span class="step @(ps == "Assigned" ? "now" : (ps == "Picked Up" || ps == "Delivered") ? "done" : "")">Rider assigned</span> →
+                        <span class="step @(ps == "Picked Up" ? "now" : ps == "Delivered" ? "done" : "")">Picked up</span> →
+                        <span class="step @(ps == "Delivered" ? "done" : "")">Delivered</span>
+                    </div>
+                    int pct = ps == "Placed" ? 8 : ps == "Assigned" ? 35 : ps == "Picked Up" ? 68 : 100;
+                    <div class="track"><div class="trackfill" style="--p:@(pct)%"></div><span class="bike" style="--p:@(pct)%">@await Html.PartialAsync("_Bike")</span></div>
+                    <p class="muted" style="margin:0">
+                        @if (p.S("rider_name") != "") { <text>Rider: @p.S("rider_name")</text> } else { <text>Waiting for a rider</text> }
+                        @if (p.DT("picked_up_at") != null) { <text> · picked up @Fmt.Cell(p.V("picked_up_at"))</text> }
+                        @if (p.DT("delivered_at") != null) { <text> · delivered @Fmt.Cell(p.V("delivered_at"))</text> }
+                    </p>
+                }
+                @if (ps == "Delivered")
+                {
+                    <a class="btn small ghost" style="margin-top:6px" asp-action="Feedback" asp-route-orderId="@o.I("order_id")" asp-route-suborderId="@p.I("suborder_id")">
+                        @(p.I("has_feedback") == 1 && p.IN("rider_rating") != null ? "See my feedback" : "Leave feedback / rate rider")</a>
+                }
+            </div>
+        }
+        <div style="border-top:2px solid var(--line);padding-top:10px" class="row">
+            <span><b>Total @Fmt.Money(o.D("total_amount"))</b> @(o.D("discount_amount") > 0 ? "(voucher −" + Fmt.Money(o.D("discount_amount")) + ")" : "") · paid by @o.S("payment_method")@(o.D("refunded_amount") > 0 ? " · refunded " + Fmt.Money(o.D("refunded_amount")) : "")</span>
+            <span style="flex:1"></span>
+            @if (c.CanCancel)
+            {
+                <form asp-action="Cancel" method="post" class="inline" data-confirm="Cancel order #@o.I("order_id")? This cannot be undone. @c.RefundText">
+                    <input type="hidden" name="orderId" value="@o.I("order_id")" /><button class="btn small danger" type="submit">Cancel order</button></form>
+            }
+            <a class="btn small" asp-action="Reorder" asp-route-orderId="@o.I("order_id")">Reorder</a>
+        </div>
+    </div>
+}
+@section Scripts {
+<script>
+  var chips = document.querySelectorAll('#orderchips .chip');
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      chips.forEach(function (x) { x.classList.remove('on'); }); c.classList.add('on');
+      var f = c.getAttribute('data-f');
+      document.querySelectorAll('.order-card').forEach(function (o) { o.style.display = (f === 'all' || o.getAttribute('data-status') === f) ? '' : 'none'; });
+    });
+  });
+</script>
+}
+@if (Model.Orders.Any(x => x.OnTheWay))
+{
+    <p class="muted">How we estimate arrival: for a part not picked up yet we average the business's expected delivery time and your zone's real average delivery time; once picked up we use the zone's real average.</p>
+}

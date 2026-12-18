@@ -1,0 +1,34 @@
+@model RegisterVm
+@{ ViewData["Title"] = Model.Role + " registration"; }
+<div class="card" style="max-width:760px;margin:20px auto">
+    <h2>Register as @(Model.Role == "Customer" ? "a customer" : Model.Role == "Partner" ? "a partner" : "a rider")</h2>
+    <form class="cols" asp-controller="Auth" asp-action="Register" method="post">
+        <input type="hidden" asp-for="Role" />
+        <label>First name <input asp-for="FirstName" required maxlength="30" /></label>
+        <label>Middle name (optional) <input asp-for="MiddleName" maxlength="30" /></label>
+        <label>Last name <input asp-for="LastName" required maxlength="30" /></label>
+        <label>Username <input asp-for="Username" required maxlength="30" autocomplete="username" /></label>
+        <label>Password <input asp-for="Password" type="password" required maxlength="30" autocomplete="new-password" /></label>
+        <label>Email <input asp-for="Email" type="email" required maxlength="100" /></label>
+        <label>Phone (11 digits) <input asp-for="Phone" required pattern="[0-9]{11}" maxlength="11" inputmode="numeric" title="Exactly 11 digits" /></label>
+        <label>Birth date <input asp-for="Dob" type="date" required max="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
+        @if (Model.Role == "Rider")
+        {
+            <label>Vehicle type
+                <select asp-for="VehicleType" required>
+                    <option value="">Choose…</option><option>Motorcycle</option><option>Bicycle</option><option>Car</option>
+                </select></label>
+            <label>Plate number <input asp-for="PlateNo" required maxlength="15" /></label>
+            <label>License number <input asp-for="LicenseNo" required maxlength="20" /></label>
+            <label>Your zone
+                <select asp-for="ZoneId" required>
+                    <option value="">Choose a zone…</option>
+                    @foreach (var z in Model.Zones) { <option value="@z.I("zone_id")" selected="@(Model.ZoneId == z.I("zone_id"))">@z.S("zone_name")</option> }
+                </select></label>
+        }
+        <div style="grid-column:1/-1" class="row">
+            <button class="btn" type="submit">Create account</button>
+            <a class="btn ghost" href="/">Cancel</a>
+        </div>
+    </form>
+</div>

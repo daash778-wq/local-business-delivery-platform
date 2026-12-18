@@ -1,0 +1,34 @@
+@model List<Row>
+@{ ViewData["Title"] = "My deliveries"; }
+<h1>My active deliveries</h1>
+<p class="sub">What do I do next? Each delivery shows where it is in its journey.</p>
+@if (Model.Count == 0) { <div class="card"><p class="empty">You have no active delivery. Make sure you are online to receive new ones.</p></div> }
+@foreach (var d in Model)
+{
+    var st = d.S("status");
+    <div class="card">
+        <div class="row" style="justify-content:space-between">
+            <h2 style="margin:0">@d.S("business_name") <span class="muted">· order #@d.S("order_id")</span></h2>
+            <span class="badge @Fmt.Badge(st)">@st</span>
+        </div>
+        <div class="steps" style="margin:12px 0">
+            <span class="step done">① Assigned</span> →
+            <span class="step @(st == "Picked Up" ? "done" : "now")">② Picked up</span> →
+            <span class="step @(st == "Picked Up" ? "now" : "")">③ Delivered</span>
+        </div>
+        <p>
+            @if (st == "Assigned") { <b>Next: go to @d.S("business_name") and pick up the order.</b> }
+            else { <b>Next: deliver to @d.S("customer_name") at @d.S("address_description") (@d.S("zone_name")).</b> }
+        </p>
+        <p class="muted">Customer: @d.S("customer_name") · @d.S("address_description") · @d.S("zone_name") · assigned @Fmt.Cell(d.V("assigned_at"))</p>
+        @if (st == "Assigned")
+        {
+            <form asp-action="PickedUp" method="post" class="inline"><input type="hidden" name="id" value="@d.I("delivery_id")" /><button class="btn blue" type="submit">Mark as picked up</button></form>
+        }
+        else
+        {
+            <form asp-action="Delivered" method="post" class="inline" data-confirm="Mark this delivery as delivered to @d.S("customer_name")? This cannot be undone.">
+                <input type="hidden" name="id" value="@d.I("delivery_id")" /><button class="btn good" type="submit">Mark as delivered</button></form>
+        }
+    </div>
+}

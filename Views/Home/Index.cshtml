@@ -1,0 +1,50 @@
+@model HomeVm
+@{ ViewData["Title"] = "Welcome"; }
+<section class="hero">
+    <div>
+        <span class="tag">LOCAL FOOD AND PHARMACY, ONE APP</span>
+        <h1>Local food.<br /><span class="hl">Delivered hot.</span><br />Zero drama.</h1>
+        <p>Restaurants and pharmacies from your own neighbourhood. One cart, one rider per business, tracked all the way to your door.</p>
+        <div class="row" style="gap:28px;margin-top:22px">
+            <div><b style="font:400 26px 'Archivo Black',Impact,sans-serif">@Model.Zones.Count</b><div class="muted" style="font-size:12px">delivery zones</div></div>
+            <div><b style="font:400 26px 'Archivo Black',Impact,sans-serif">3</b><div class="muted" style="font-size:12px">ways to pay</div></div>
+            <div><b style="font:400 26px 'Archivo Black',Impact,sans-serif">1</b><div class="muted" style="font-size:12px">rider per business</div></div>
+        </div>
+        <div style="margin-top:22px;width:150px;animation:float 5s ease-in-out infinite">@await Html.PartialAsync("_Pizza", 150)</div>
+    </div>
+    <div class="rolecard" id="start">
+        <h2 style="margin-bottom:4px">Who's logging in?</h2>
+        <p class="muted" style="margin:0 0 10px">Pick your account type to log in or create an account.</p>
+        <div class="roleline"><span class="ico">🛍️</span><span class="who2"><b>Customer</b><span>Order food and medicine</span></span>
+            <a class="btn small" asp-controller="Auth" asp-action="Login" asp-route-role="Customer">Log in</a><a class="btn small ghost" asp-controller="Auth" asp-action="Register" asp-route-role="Customer">Register</a></div>
+        <div class="roleline"><span class="ico">🏪</span><span class="who2"><b>Partner</b><span>Sell your products</span></span>
+            <a class="btn small" asp-controller="Auth" asp-action="Login" asp-route-role="Partner">Log in</a><a class="btn small ghost" asp-controller="Auth" asp-action="Register" asp-route-role="Partner">Register</a></div>
+        <div class="roleline"><span class="ico">🏍️</span><span class="who2"><b>Rider</b><span>Deliver and earn</span></span>
+            <a class="btn small" asp-controller="Auth" asp-action="Login" asp-route-role="Rider">Log in</a><a class="btn small ghost" asp-controller="Auth" asp-action="Register" asp-route-role="Rider">Register</a></div>
+        <div class="roleline"><span class="ico">🛡️</span><span class="who2"><b>Admin</b><span>Run the platform (log in only)</span></span>
+            <a class="btn small" asp-controller="Auth" asp-action="Login" asp-route-role="Admin">Log in</a></div>
+    </div>
+</section>
+
+<div class="redband">
+    <span class="tag">HOW IT WORKS</span>
+    <h2 style="font-size:38px;color:#fff;margin:12px 0 22px">Four taps. <span style="color:var(--yel)">No surprises.</span></h2>
+    <div class="grid">
+        <div class="card" style="margin:0"><b class="tag">1</b><h3>Pick a business</h3><p class="muted">Only those that deliver to your address.</p></div>
+        <div class="card" style="margin:0"><b class="tag">2</b><h3>Fill your cart</h3><p class="muted">Quantities and notes for every product.</p></div>
+        <div class="card" style="margin:0"><b class="tag">3</b><h3>See what you pay</h3><p class="muted">Fees and voucher, line by line.</p></div>
+        <div class="card" style="margin:0"><b class="tag">4</b><h3>Track it live</h3><p class="muted">Rider, pickup and arrival time.</p></div>
+    </div>
+</div>
+
+<div class="darkband" style="margin-bottom:-44px">
+    <span class="tag">ZONES AND DELIVERY FEES</span>
+    <h2 style="font-size:38px;margin:12px 0 22px">Hot across <span style="color:var(--yel)">your city.</span></h2>
+    <div class="grid">
+    @foreach (var z in Model.Zones)
+    {
+        <div class="zonebox"><b style="font:400 20px 'Archivo Black',Impact,sans-serif">@z.S("zone_name")</b><div style="color:var(--yel);font-weight:800;margin-top:4px">@Fmt.Money(z.D("delivery_fee")) delivery</div></div>
+    }
+    </div>
+    <p style="margin:26px 0 0"><a href="#start" class="btn yellow">Log in or register</a></p>
+</div>

@@ -1,0 +1,46 @@
+@model AddressesVm
+@{ ViewData["Title"] = "My addresses"; var e = Model.Editing; }
+<h1>My addresses</h1>
+<p class="sub">Your active address decides which businesses deliver to you and which cart you use.</p>
+<div class="card">
+    <h2>@(e == null ? "Add an address" : "Edit address")</h2>
+    <form class="filter" asp-action="@(e == null ? "Add" : "Update")" method="post">
+        @if (e != null) { <input type="hidden" name="addressId" value="@e.I("address_id")" /> }
+        <label>Description <input name="description" required maxlength="150" value="@e?.S("description")" placeholder="Street, building, apartment" /></label>
+        <label>Zone
+            <select name="zoneId" required>
+                <option value="">Choose a zone…</option>
+                @foreach (var z in Model.Zones) { <option value="@z.I("zone_id")" selected="@(e != null && e.I("zone_id") == z.I("zone_id"))">@z.S("zone_name") (fee @Fmt.Money(z.D("delivery_fee")))</option> }
+            </select></label>
+        <button class="btn" type="submit">@(e == null ? "Add address" : "Save changes")</button>
+        @if (e != null) { <a class="btn ghost" asp-action="Index">Cancel</a> }
+    </form>
+    @if (e == null) { <p class="muted">A new address becomes your active address.</p> }
+</div>
+<div class="card">
+    @if (Model.Addresses.Count == 0) { <p class="empty">You have no address yet. Add one above.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Address</th><th>Zone</th><th></th><th>Actions</th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.Addresses)
+            {
+                <tr>
+                    <td><b>@a.S("description")</b></td><td>@a.S("zone_name")</td>
+                    <td>@if (a.B("is_active")) { <span class="badge active">★ Active address</span> }</td>
+                    <td class="row">
+                        @if (!a.B("is_active"))
+                        {
+                            <form class="inline" asp-action="SetActive" method="post"><input type="hidden" name="addressId" value="@a.I("address_id")" /><button class="btn small good" type="submit">Make active</button></form>
+                        }
+                        <a class="btn small ghost" asp-action="Index" asp-route-edit="@a.I("address_id")">Edit</a>
+                        <form class="inline" asp-action="Delete" method="post"
+                              data-confirm="Delete the address '@a.S("description")'? This cannot be undone. If it is your active address, another one becomes active.">
+                            <input type="hidden" name="addressId" value="@a.I("address_id")" /><button class="btn small danger" type="submit">Delete</button></form>
+                    </td>
+                </tr>
+            }
+            </tbody></table></div>
+    }
+</div>

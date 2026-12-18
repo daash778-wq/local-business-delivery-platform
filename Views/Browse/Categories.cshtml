@@ -1,0 +1,33 @@
+@model CategoriesVm
+@{ ViewData["Title"] = "Browse"; }
+<h1>Browse by category</h1>
+<p class="sub">Pick what you want, and see the businesses selling it. Businesses in your zone come first, then the fastest zones.</p>
+<form method="get" class="filter">
+    <label>Product category
+        <select name="category" onchange="this.form.submit()">
+            <option value="">Choose a category…</option>
+            @foreach (var c in Model.Categories) { <option value="@c" selected="@(c == Model.Category)">@c</option> }
+        </select></label>
+    <noscript><button class="btn" type="submit">Show</button></noscript>
+</form>
+@if (Model.Profile?.IN("active_address_id") == null) { <div class="warn">Add an address first to see businesses near you. <a asp-controller="Addresses" asp-action="Index">Add an address</a></div> }
+else if (Model.Category != "")
+{
+    <div class="card">
+    @if (Model.Results.Count == 0) { <p class="empty">No business sells “@Model.Category” right now.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Business</th><th>Zone</th><th></th><th>Avg delivery in zone</th><th>Rating</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Results)
+            {
+                <tr><td><a asp-action="Business" asp-route-id="@r.I("business_id")"><b>@r.S("business_name")</b></a></td><td>@r.S("zone_name")</td>
+                    <td>@if (r.B("same_zone")) { <span class="badge active">Delivers to you</span> } else { <span class="badge pending">Other zone</span> }</td>
+                    <td>@(r.DN("zone_avg_delivery_time") == null ? "—" : r.D("zone_avg_delivery_time").ToString("0.#") + " min")</td>
+                    <td>@Fmt.Stars(r.DN("avg_rating"))</td></tr>
+            }
+            </tbody></table></div>
+    }
+    </div>
+}

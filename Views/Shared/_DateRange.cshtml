@@ -1,0 +1,7 @@
+@* Model: (string from, string to). Posts back with GET so the range stays in the address. *@
+@model DateRangeVm
+<form method="get" class="filter">
+    <label>From <input type="date" name="from" value="@Model.From" required /></label>
+    <label>To <input type="date" name="to" value="@Model.To" required /></label>
+    <button class="btn" type="submit">Show</button>
+</form>

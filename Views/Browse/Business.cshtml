@@ -1,0 +1,88 @@
+@model BusinessPageVm
+@{
+    var d = Model.Details!;
+    ViewData["Title"] = d.S("business_name");
+    bool open = d.B("is_open_now");
+    bool sameZone = Model.MyZone == d.S("zone_name");
+    int bid = d.I("business_id");
+}
+<div class="card biz-hero">
+    <div class="biz-art">@await Html.PartialAsync("_FoodArt", Fmt.FoodKind(d.S("business_name"), d.S("description")))</div>
+    <div>
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div>
+            <h1>@d.S("business_name") <span class="badge @(open ? "open" : "closed")">@(open ? "Open now" : "Closed now")</span></h1>
+            <p class="muted" style="margin:0">@d.S("description")</p>
+        </div>
+        <form asp-action="ToggleFavorite" method="post" class="inline">
+            <input type="hidden" name="itemId" value="@bid" /><input type="hidden" name="itemType" value="Business" /><input type="hidden" name="businessId" value="@bid" />
+            <button class="btn @(Model.IsFavorite ? "ghost" : "")" type="submit">@(Model.IsFavorite ? "♥ Remove from favorites" : "♡ Add to favorites")</button>
+        </form>
+    </div>
+    @{ var openText = Fmt.Cell(d.V("opening_hour")) == Fmt.Cell(d.V("closing_hour")) ? "Open 24 hours" : Fmt.Cell(d.V("opening_hour")) + " – " + Fmt.Cell(d.V("closing_hour")); }
+    <div class="ichips">
+        <span class="ichip">📍 @d.S("zone_name")</span>
+        <span class="ichip">🕒 @openText</span>
+        <span class="ichip">🛵 about @d.S("expected_delivery_time") min</span>
+        <span class="ichip star">@Fmt.Stars(d.DN("avg_rating")) · @d.I("number_of_ratings") ratings</span>
+        @if (d.S("link_website") != "") { <span class="ichip">🌐 @d.S("link_website")</span> }
+    </div>
+    @if (!sameZone) { <div class="warn">This business is in <b>@d.S("zone_name")</b> but your active address is in <b>@(Model.MyZone == "" ? "no zone" : Model.MyZone)</b>, so it cannot deliver to you. <a asp-controller="Addresses" asp-action="Index">Change your active address</a></div> }
+    @if (!open) { <div class="warn">This business is closed now, so checkout will be refused until it opens.</div> }
+    </div>
+</div>
+
+<div class="card">
+    <h2>Products</h2>
+    @if (Model.Products.Count > 0)
+    {
+        <input id="psearch" type="search" class="search-box" placeholder="🔎 Search these products…" />
+        <div class="chips" id="catchips">
+            <button type="button" class="chip on" data-cat="">All</button>
+            @foreach (var cat in Model.Products.Select(x => x.S("category")).Distinct().OrderBy(x => x)) { <button type="button" class="chip" data-cat="@cat">@cat</button> }
+        </div>
+    }
+    @if (Model.Products.Count == 0) { <p class="empty">This business has no available product right now.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Product</th><th>Category</th><th>Price</th><th></th><th>Add to cart</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.Products)
+            {
+                bool fav = Model.FavoriteProducts.Contains(p.I("product_id"));
+                <tr class="prow" data-cat="@p.S("category")" data-name="@p.S("product_name").ToLower() @p.S("description").ToLower()">
+                    <td><b>@p.S("product_name")</b><div class="muted">@p.S("description")</div></td><td>@p.S("category")</td>
+                    <td>@if (p.D("discount_amount") > 0) { <s class="muted">@Fmt.Money(p.D("price"))</s> <b>@Fmt.Money(p.D("final_price"))</b> } else { <b>@Fmt.Money(p.D("price"))</b> }</td>
+                    <td><form asp-action="ToggleFavorite" method="post" class="inline">
+                        <input type="hidden" name="itemId" value="@p.I("product_id")" /><input type="hidden" name="itemType" value="Product" /><input type="hidden" name="businessId" value="@bid" />
+                        <button class="btn small ghost" type="submit" title="@(fav ? "Remove from favorites" : "Add to favorites")">@(fav ? "♥" : "♡")</button></form></td>
+                    <td><form asp-controller="Cart" asp-action="Add" method="post" class="inline">
+                        <input type="hidden" name="productId" value="@p.I("product_id")" /><input type="hidden" name="businessId" value="@bid" />
+                        <input name="quantity" type="number" min="1" max="10" value="1" style="width:64px" required />
+                        <input name="notes" maxlength="255" placeholder="Note (optional)" style="width:150px" />
+                        <button class="btn small" type="submit">Add</button></form></td>
+                </tr>
+            }
+            </tbody></table></div>
+    }
+</div>
+@section Scripts {
+<script>
+  var cat = '', q = '';
+  function apply() {
+    document.querySelectorAll('.prow').forEach(function (r) {
+      var ok = (cat === '' || r.getAttribute('data-cat') === cat) && (q === '' || r.getAttribute('data-name').indexOf(q) >= 0);
+      r.style.display = ok ? '' : 'none';
+    });
+  }
+  var ps = document.getElementById('psearch');
+  if (ps) ps.addEventListener('input', function () { q = ps.value.toLowerCase(); apply(); });
+  document.querySelectorAll('#catchips .chip').forEach(function (c) {
+    c.addEventListener('click', function () {
+      document.querySelectorAll('#catchips .chip').forEach(function (x) { x.classList.remove('on'); });
+      c.classList.add('on'); cat = c.getAttribute('data-cat'); apply();
+    });
+  });
+</script>
+}

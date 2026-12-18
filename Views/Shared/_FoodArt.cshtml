@@ -1,0 +1,16 @@
+@* Model: pizza | bowl | grill | roll | cake | pill. Simple drawn food, no image files needed. *@
+@model string
+@switch (Model)
+{
+    case "pizza": <text>@await Html.PartialAsync("_Pizza", 96)</text> break;
+    case "cake":
+        <svg aria-hidden="true" width="110" height="90" viewBox="0 0 110 90"><g stroke="#141414" stroke-width="4" stroke-linejoin="round"><path d="M10 30H100V46H10Z" fill="#f5deb3"/><path d="M10 46H100V62H10Z" fill="#7a4a2b"/><path d="M10 62H100V78H10Z" fill="#f5deb3"/><path d="M10 30Q55 4 100 30Z" fill="#7a4a2b"/></g></svg> break;
+    case "roll":
+        <svg aria-hidden="true" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#141414"/><circle cx="50" cy="50" r="34" fill="#fff" stroke="#141414" stroke-width="3"/><circle cx="50" cy="50" r="22" fill="#ff8a65" stroke="#141414" stroke-width="3"/><circle cx="50" cy="50" r="8" fill="#3f9142" stroke="#141414" stroke-width="3"/></svg> break;
+    case "grill":
+        <svg aria-hidden="true" width="120" height="90" viewBox="0 0 120 90"><g stroke="#141414" stroke-width="4" stroke-linecap="round"><path d="M10 70L110 20"/><path d="M10 50L110 6"/></g><g stroke="#141414" stroke-width="3"><rect x="28" y="40" width="22" height="20" rx="6" fill="#a8431a" transform="rotate(-24 39 50)"/><rect x="56" y="28" width="22" height="20" rx="6" fill="#c9302c" transform="rotate(-24 67 38)"/><rect x="84" y="16" width="22" height="20" rx="6" fill="#a8431a" transform="rotate(-24 95 26)"/></g></svg> break;
+    case "pill":
+        <svg aria-hidden="true" width="110" height="80" viewBox="0 0 110 80"><g stroke="#141414" stroke-width="4"><rect x="12" y="22" width="86" height="36" rx="18" fill="#fff" transform="rotate(-20 55 40)"/><path d="M55 22A18 18 0 0 0 55 58H30A18 18 0 0 1 30 22Z" fill="#e63b2e" transform="rotate(-20 55 40)"/></g></svg> break;
+    default:
+        <svg aria-hidden="true" width="110" height="90" viewBox="0 0 110 90"><path d="M8 38h94q-4 40-47 44q-43-4-47-44z" fill="#fff" stroke="#141414" stroke-width="4"/><g stroke="#141414" stroke-width="3"><circle cx="35" cy="30" r="9" fill="#c9302c"/><circle cx="58" cy="26" r="9" fill="#ffc72c"/><circle cx="78" cy="31" r="9" fill="#3f9142"/><circle cx="48" cy="38" r="7" fill="#8a5a2b"/></g></svg> break;
+}

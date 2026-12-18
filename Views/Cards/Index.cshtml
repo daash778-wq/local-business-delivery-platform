@@ -1,0 +1,29 @@
+@model CardsVm
+@{ ViewData["Title"] = "My cards"; }
+<h1>My cards</h1>
+<div class="card">
+    <h2>Save a card</h2>
+    <form class="cols" asp-action="Add" method="post" autocomplete="off">
+        <label>Card number (16 digits) <input name="cardNo" required pattern="[0-9 ]{16,19}" maxlength="19" inputmode="numeric" autocomplete="cc-number" /></label>
+        <label>Name on the card <input name="holder" required maxlength="100" autocomplete="cc-name" /></label>
+        <label>Expiry date <input name="expiry" type="date" required min="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
+        <div style="grid-column:1/-1"><button class="btn" type="submit">Save card</button> <span class="muted">Only the last 4 digits are shown after saving.</span></div>
+    </form>
+</div>
+<div class="card">
+    <h2>Saved cards</h2>
+    @if (Model.Cards.Count == 0) { <p class="empty">You have no saved card.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>Card</th><th>Holder</th><th>Expires</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var c in Model.Cards)
+            {
+                bool expired = c.DT("expiration_date") < DateTime.Today;
+                <tr><td>💳 •••• •••• •••• <b>@c.S("last_four_digits")</b></td><td>@c.S("card_holder_name")</td><td>@Fmt.Cell(c.V("expiration_date"))</td>
+                    <td>@if (expired) { <span class="badge suspended">Expired</span> }</td></tr>
+            }
+            </tbody></table></div>
+    }
+</div>

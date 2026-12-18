@@ -1,0 +1,52 @@
+@model AdminsVm
+@{ ViewData["Title"] = "Admins"; var zoneAdmins = Model.Admins.Where(a => a.S("role") == "Zone Admin").ToList(); }
+<h1>Admins</h1>
+<div class="card"><h2>Current admins</h2>@await Html.PartialAsync("_Table", new TableModel(Model.Admins))</div>
+
+<div class="card">
+    <h2>Assign or move a Zone Admin to a zone</h2>
+    @if (zoneAdmins.Count == 0) { <p class="empty">There is no Zone Admin yet. Create one below.</p> }
+    else
+    {
+        <form class="filter" asp-action="AssignZone" method="post"
+              data-confirm="Move this Zone Admin to the chosen zone? They will manage that zone from now on.">
+            <label>Zone Admin
+                <select name="adminId" required>
+                    @foreach (var a in zoneAdmins) { <option value="@a.I("admin_id")">@a.S("admin_name") (now: @a.S("zone_name"))</option> }
+                </select></label>
+            <label>New zone
+                <select name="zoneId" required>
+                    @foreach (var z in Model.Zones) { <option value="@z.I("zone_id")">@z.S("zone_name")</option> }
+                </select></label>
+            <button class="btn" type="submit">Assign</button>
+        </form>
+    }
+</div>
+
+<div class="card">
+    <h2>Create a new admin</h2>
+    <form class="cols" asp-action="CreateAdmin" method="post">
+        <label>First name <input name="firstName" required maxlength="30" /></label>
+        <label>Middle name (optional) <input name="middleName" maxlength="30" /></label>
+        <label>Last name <input name="lastName" required maxlength="30" /></label>
+        <label>Username <input name="username" required maxlength="30" /></label>
+        <label>Password <input name="password" type="password" required maxlength="30" autocomplete="new-password" /></label>
+        <label>Email <input name="email" type="email" required maxlength="100" /></label>
+        <label>Phone (11 digits) <input name="phone" required pattern="[0-9]{11}" maxlength="11" inputmode="numeric" /></label>
+        <label>Birth date <input name="dob" type="date" required max="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
+        <label>Role
+            <select name="role" id="role" required><option>Zone Admin</option><option>Super Admin</option></select></label>
+        <label id="zonebox">Zone (for a Zone Admin)
+            <select name="zoneId">
+                @foreach (var z in Model.Zones) { <option value="@z.I("zone_id")">@z.S("zone_name")</option> }
+            </select></label>
+        <div style="grid-column:1/-1"><button class="btn" type="submit">Create admin</button></div>
+    </form>
+</div>
+@section Scripts {
+<script>
+  var role = document.getElementById('role'), box = document.getElementById('zonebox');
+  function sync() { box.style.display = role.value === 'Zone Admin' ? '' : 'none'; }
+  role.addEventListener('change', sync); sync();
+</script>
+}

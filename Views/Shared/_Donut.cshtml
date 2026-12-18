@@ -1,0 +1,11 @@
+@model DonutVm
+@if (Model.Slices.Count == 0) { <p class="empty">Nothing to show yet.</p> }
+else
+{
+    <div class="donutwrap">
+        <div class="donut" style="background:conic-gradient(@Model.Gradient())"><b>@Model.Center</b></div>
+        <div class="legend">
+        @for (int i = 0; i < Model.Slices.Count; i++) { <div><i style="background:@Model.Color(i)"></i>@Model.Slices[i].Label · <b>@Model.Slices[i].Value</b></div> }
+        </div>
+    </div>
+}

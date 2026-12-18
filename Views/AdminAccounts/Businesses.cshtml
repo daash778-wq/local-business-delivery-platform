@@ -1,0 +1,56 @@
+@model BusinessesVm
+@{ ViewData["Title"] = "Businesses"; bool super = Context.Session.GetString("arole") == "Super Admin"; }
+<h1>All businesses</h1>
+<form method="get" class="filter">
+    <label>Status
+        <select name="status">
+            <option value="">All</option>
+            @foreach (var s in new[] { "Pending", "Active", "Suspended", "Rejected" }) { <option value="@s" selected="@(Model.Status == s)">@s</option> }
+        </select></label>
+    <label>Type
+        <select name="type">
+            <option value="">All</option>
+            @foreach (var t in new[] { "Restaurant", "Pharmacy" }) { <option value="@t" selected="@(Model.Type == t)">@t</option> }
+        </select></label>
+    <button class="btn" type="submit">Filter</button>
+</form>
+<div class="card">
+@if (Model.Rows.Count == 0) { <p class="empty">No business matches this filter.</p> }
+else
+{
+    <div class="tablewrap"><table>
+        <thead><tr><th>Business</th><th>Type</th><th>Zone</th><th>Partner</th><th>Status</th><th>Hours</th><th>Action</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            var st = r.S("status");
+            <tr>
+                <td><b>@r.S("business_name")</b></td><td>@r.S("business_type")</td><td>@r.S("zone_name")</td><td>@r.S("partner_name")</td>
+                <td><span class="badge @Fmt.Badge(st)">@st</span>
+                    @if (st == "Suspended" && Model.Reasons.TryGetValue(r.I("business_id"), out var why)) { <div class="muted">@why</div> }</td>
+                <td>@Fmt.Cell(r.V("opening_hour")) – @Fmt.Cell(r.V("closing_hour"))</td>
+                <td>
+                @if (st == "Active")
+                {
+                    <form class="inline" asp-action="Suspend" asp-route-id="@r.I("business_id")" method="post"
+                          data-confirm="Suspend @r.S("business_name")? Its products will be switched off, and its open orders will be cancelled and refunded to the customers.">
+                        <input type="hidden" name="status" value="@Model.Status" /><input type="hidden" name="type" value="@Model.Type" />
+                        <input name="reason" placeholder="Reason (required)" required maxlength="255" />
+                        <button class="btn danger small" type="submit">Suspend</button>
+                    </form>
+                }
+                else if (st == "Suspended" && super)
+                {
+                    <form class="inline" asp-action="Reinstate" asp-route-id="@r.I("business_id")" method="post"
+                          data-confirm="Reinstate @r.S("business_name")? It becomes Active again, and its partner can switch products back on.">
+                        <input type="hidden" name="status" value="@Model.Status" /><input type="hidden" name="type" value="@Model.Type" />
+                        <button class="btn good small" type="submit">Reinstate</button>
+                    </form>
+                }
+                else { <span class="muted">—</span> }
+                </td>
+            </tr>
+        }
+        </tbody></table></div>
+}
+</div>

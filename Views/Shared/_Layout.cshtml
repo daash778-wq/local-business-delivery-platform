@@ -1,0 +1,143 @@
+@{
+    var role = Context.Session.GetString("role");
+    var uname = Context.Session.GetString("uname");
+    var super = Context.Session.GetString("arole") == "Super Admin";
+    var ctl = (string)(ViewContext.RouteData.Values["controller"] ?? "");
+    var act = (string)(ViewContext.RouteData.Values["action"] ?? "");
+    string On(string c, string a = "") => ctl == c && (a == "" || act == a) ? "active" : "";
+    var authRole = (ViewData["Role"] as string) ?? Context.Request.Query["role"].ToString();
+    if (string.IsNullOrEmpty(authRole)) authRole = "Customer";
+    string OnRole(string r) => ctl == "Auth" && authRole == r ? "active" : "";
+    var homeUrl = role == null ? "/" : Url.Action(role, "Portal");
+    bool showBack = ctl != "Home" && ctl != "Portal";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    @* Pick the theme before the page is drawn: the saved choice, else the device setting. *@
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem('theme'); } catch (e) { }
+            if (t !== 'light' && t !== 'dark')
+                t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <title>@(ViewData["Title"] ?? "Local Delivery") · Local Delivery</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@await Html.PartialAsync("_BgFood")
+<div class="ticker" aria-hidden="true"><div class="tick-in">
+    @for (int t = 0; t < 2; t++)
+    {
+        <span>FREE DELIVERY ON YOUR FIRST ORDER</span><span>ONE RIDER PER BUSINESS</span><span>PAY WITH CASH, CARD OR WALLET</span><span>LOCAL RESTAURANTS AND PHARMACIES</span><span>TRACKED TO YOUR DOOR</span>
+    }
+</div></div>
+<header class="top">
+    <a class="brand" href="/" aria-label="LocalDelivery home">@await Html.PartialAsync("_Logo")</a>
+    @if (role != null)
+    {
+        <nav>
+            @if (role == "Admin")
+            {
+                <a class="@On("Portal")" asp-controller="Portal" asp-action="Admin">Home</a>
+                <a class="@On("AdminAccounts","Approvals")" asp-controller="AdminAccounts" asp-action="Approvals">Approvals</a>
+                <a class="@On("AdminAccounts","Businesses")" asp-controller="AdminAccounts" asp-action="Businesses">Businesses</a>
+                @if (super) { <a class="@On("AdminAccounts","Admins")" asp-controller="AdminAccounts" asp-action="Admins">Admins</a> }
+                <a class="@On("AdminVouchers","Vouchers")" asp-controller="AdminVouchers" asp-action="Vouchers">Vouchers</a>
+                <a class="@On("AdminVouchers","Blacklist")" asp-controller="AdminVouchers" asp-action="Blacklist">Blacklist</a>
+                <a class="@On("AdminZones","Zones")" asp-controller="AdminZones" asp-action="Zones">Zones</a>
+                <a class="@On("AdminZones","Compare")" asp-controller="AdminZones" asp-action="Compare">Compare</a>
+                <a class="@On("AdminZones","Revenue")" asp-controller="AdminZones" asp-action="Revenue">Revenue</a>
+                <a class="@On("AdminMarket","Riders")" asp-controller="AdminMarket" asp-action="Riders">Riders</a>
+                <a class="@On("AdminMarket","Market")" asp-controller="AdminMarket" asp-action="Market">Market</a>
+            }
+            else if (role == "Partner")
+            {
+                <a class="@On("Portal")" asp-controller="Portal" asp-action="Partner">Home</a>
+                <a class="@On("Partner","Business")" asp-controller="Partner" asp-action="Business">My business</a>
+                <a class="@On("Partner","Products")" asp-controller="Partner" asp-action="Products">My products</a>
+                <a class="@On("Partner","Performance")" asp-controller="Partner" asp-action="Performance">Performance</a>
+            }
+            else if (role == "Rider")
+            {
+                <a class="@On("Portal")" asp-controller="Portal" asp-action="Rider">Home</a>
+                <a class="@On("Rider","Deliveries")" asp-controller="Rider" asp-action="Deliveries">My deliveries</a>
+                <a class="@On("Rider","Performance")" asp-controller="Rider" asp-action="Performance">My performance</a>
+            }
+            else if (role == "Customer")
+            {
+                <a class="@On("Portal")" asp-controller="Portal" asp-action="Customer">Home</a>
+                <a class="@On("Browse","Search")" asp-controller="Browse" asp-action="Search">Search</a>
+                <a class="@On("Browse","Categories")" asp-controller="Browse" asp-action="Categories">Browse</a>
+                <a class="@On("Browse","Favorites")" asp-controller="Browse" asp-action="Favorites">Favorites</a>
+                <a class="@On("Cart")" asp-controller="Cart" asp-action="Index">Cart@(await Component.InvokeAsync("CartBadge"))</a>
+                @await Component.InvokeAsync("TrackPill")
+                <a class="@On("Orders")" asp-controller="Orders" asp-action="Index">My orders</a>
+                <a class="@On("Addresses")" asp-controller="Addresses" asp-action="Index">Addresses</a>
+                <a class="@On("Cards")" asp-controller="Cards" asp-action="Index">Cards</a>
+            }
+        </nav>
+        <div class="acct">
+            <button id="kbtn" class="kbtn" type="button" aria-label="Jump to a page">🔎 Jump to… <kbd>Ctrl K</kbd></button>
+            <form class="logout" asp-controller="Auth" asp-action="Logout" method="post">
+                <span class="who" data-i="@(string.IsNullOrEmpty(uname) ? "?" : uname[..1].ToUpper())">@uname · @role</span>
+                <button class="btn small ghost" type="submit">Log out</button>
+            </form>
+            <button id="themebtn" class="themebtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="ti">🌙</span><span class="tl">Dark</span></button>
+        </div>
+    }
+    else
+    {
+        <nav>
+            <span class="nav-label">Log in as:</span>
+            <a class="@OnRole("Customer")" asp-controller="Auth" asp-action="Login" asp-route-role="Customer">Customer</a>
+            <a class="@OnRole("Partner")" asp-controller="Auth" asp-action="Login" asp-route-role="Partner">Partner</a>
+            <a class="@OnRole("Rider")" asp-controller="Auth" asp-action="Login" asp-route-role="Rider">Rider</a>
+            <a class="@OnRole("Admin")" asp-controller="Auth" asp-action="Login" asp-route-role="Admin">Admin</a>
+        </nav>
+        <div class="acct">
+            <button id="kbtn" class="kbtn" type="button" aria-label="Jump to a page">🔎 Jump to… <kbd>Ctrl K</kbd></button>
+            <a class="btn small" asp-controller="Auth" asp-action="Register" asp-route-role="Customer">Sign up</a>
+            <button id="themebtn" class="themebtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span class="ti">🌙</span><span class="tl">Dark</span></button>
+        </div>
+    }
+</header>
+<main>
+    @if (TempData["ok"] != null) { <div class="flash ok" role="status">✔ @TempData["ok"]<button type="button" class="fx" aria-label="Close this message"></button></div> }
+    @if (TempData["err"] != null) { <div class="flash err" role="alert">✖ @TempData["err"]<button type="button" class="fx" aria-label="Close this message"></button></div> }
+    @if (showBack) { <a class="backbtn" href="@homeUrl" onclick="if (window.history.length > 1) { window.history.back(); return false; }"><span class="arr">&#8592;</span> Back</a> }
+    @RenderBody()
+</main>
+<footer><div class="logo-foot">Local<em>Delivery</em></div><div>Fresh from your neighbourhood</div></footer>
+<template id="bike-tpl">@await Html.PartialAsync("_Bike")</template>
+@if (TempData["ride"] != null) { <div id="rideflag" hidden></div> }
+@if (TempData["confetti"] != null) { <div id="confettiflag" hidden></div> }
+<div id="modal" class="modal" hidden>
+    <div class="modal-box">
+        <p id="modal-text"></p>
+        <div class="row end">
+            <button class="btn ghost" id="modal-no" type="button">Cancel</button>
+            <button class="btn danger" id="modal-yes" type="button">Yes, continue</button>
+        </div>
+    </div>
+</div>
+<div id="palette" class="palette" hidden>
+    <div class="pal-box" role="dialog" aria-label="Jump to a page">
+        <div class="pal-head"><span>🔎</span><input id="pal-q" type="text" placeholder="Where do you want to go?" autocomplete="off" aria-label="Search pages and actions" /></div>
+        <ul id="pal-list" role="listbox"></ul>
+        <p class="pal-hint"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span><span><kbd>/</kbd> or <kbd>Ctrl K</kbd> opens this anywhere</span></p>
+    </div>
+</div>
+<button id="totop" class="totop" type="button" aria-label="Back to top" title="Back to top" hidden>&#8593;</button>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@RenderSection("Scripts", required: false)
+</body>
+</html>

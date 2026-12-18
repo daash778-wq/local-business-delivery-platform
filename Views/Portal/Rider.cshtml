@@ -1,0 +1,39 @@
+@model RiderDashVm
+@{
+    ViewData["Title"] = "Rider home";
+    var p = Model.Profile!; bool avail = p.B("is_available"); var e = Model.Earnings; var r = Model.Rating;
+}
+<h1>Welcome, @p.S("rider_name") 🏍️</h1>
+<p class="sub">@p.S("vehicle_type") · plate @p.S("plate_no") · zone @p.S("zone_name")</p>
+<nav class="jump" aria-label="On this page"><span>JUMP TO</span><a href="#sec-status">My status</a><a href="#sec-stats">Numbers</a><a href="#sec-next">Next up</a><a href="#sec-tools">Tools</a></nav>
+<div id="sec-status" class="card">
+    <div class="row" style="justify-content:space-between">
+        <div><h2 style="margin:0">You are <span class="badge @(avail ? "open" : "closed")">@(avail ? "Available" : "Not available")</span></h2>
+            <p class="muted" style="margin:6px 0 0">@(avail ? "New deliveries in your zone can be assigned to you." : "Go online to receive deliveries.")</p></div>
+        <form asp-controller="Rider" asp-action="SetAvailability" method="post" class="inline">
+            <input type="hidden" name="available" value="@(avail ? "false" : "true")" />
+            <button class="btn @(avail ? "ghost" : "good")" type="submit">@(avail ? "Go offline" : "Go online")</button>
+        </form>
+    </div>
+</div>
+<div id="sec-stats" class="stats">
+    <div class="stat"><span class="si">📦</span><b>@Model.Active.Count</b><span>Active deliveries now</span></div>
+    <div class="stat"><span class="si">💵</span><b>@Fmt.Money(e?.D("total_earnings") ?? 0)</b><span>Earned (last 120 days)</span></div>
+    <div class="stat"><span class="si">✅</span><b>@(e?.I("completed_deliveries") ?? 0)</b><span>Completed deliveries</span></div>
+    <div class="stat"><span class="si">⭐</span><b>@Fmt.Stars(r?.DN("avg_rating"))</b><span>Rating (@(r?.I("ratings_count") ?? 0) ratings)</span></div>
+</div>
+<div id="sec-next" class="card">
+    <h2>Next up</h2>
+    @if (Model.Active.Count == 0) { <p class="empty">No active delivery right now. @(avail ? "Sit tight!" : "Go online to get one.")</p> }
+    else
+    {
+        var d = Model.Active[0];
+        <p><b>@(d.S("status") == "Assigned" ? "Pick up at " + d.S("business_name") : "Deliver to " + d.S("customer_name") + " (" + d.S("address_description") + ")")</b>
+           <span class="badge @Fmt.Badge(d.S("status"))">@d.S("status")</span></p>
+        <a class="btn" asp-controller="Rider" asp-action="Deliveries">Open my deliveries →</a>
+    }
+</div>
+<div id="sec-tools" class="grid">
+    <a class="tile" asp-controller="Rider" asp-action="Deliveries"><div class="ico">📦</div><b>My active deliveries</b><span>What do I do next?</span></a>
+    <a class="tile" asp-controller="Rider" asp-action="Performance"><div class="ico">💵</div><b>My performance</b><span>Earnings, speed and ratings</span></a>
+</div>

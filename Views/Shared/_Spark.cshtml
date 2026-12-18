@@ -1,0 +1,10 @@
+@model SparkVm
+@if (Model.Items.Count == 0) { <p class="empty">Nothing to show yet.</p> }
+else
+{
+    var max = Math.Max(1m, Model.Items.Max(i => i.Value));
+    <div class="spark">
+    @foreach (var i in Model.Items) { <div style="height:@((int)(i.Value * 100 / max))%" title="@i.Label: @i.Value.ToString("0.##")"><span>@i.Value.ToString("0.#")</span></div> }
+    </div>
+    <div class="sparklabels">@foreach (var i in Model.Items) { <span>@i.Label</span> }</div>
+}

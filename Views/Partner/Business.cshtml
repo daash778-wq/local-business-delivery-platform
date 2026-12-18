@@ -1,0 +1,79 @@
+@model PartnerBusinessVm
+@{
+    ViewData["Title"] = "My business";
+    var b = Model.Biz;
+    bool canRegister = b == null || b.S("status") == "Rejected";
+    string V(string k) => b?.S(k) ?? "";
+}
+<h1>My business</h1>
+@if (b != null)
+{
+    <div class="card">
+        <h2>@b.S("business_name") <span class="badge @Fmt.Badge(b.S("status"))">@b.S("status")</span></h2>
+        <p class="muted">@b.S("business_type") · @b.S("zone_name") · delivery time @b.S("expected_delivery_time") min · open @Fmt.Cell(b.V("opening_hour")) – @Fmt.Cell(b.V("closing_hour"))</p>
+        @switch (b.S("status"))
+        {
+            case "Pending": <p>⏳ Waiting for an admin to approve your business. You can still add products.</p> break;
+            case "Active": <p>✅ Your business is live. Customers in your zone can order from you.</p> break;
+            case "Suspended": <div class="warn"><b>Your business is suspended.</b> Reason: @b.S("suspension_reason"). Contact support to be reinstated.</div> break;
+            case "Rejected": <div class="warn"><b>Your business was rejected.</b> Fix the details below and register it again.</div> break;
+        }
+        <p>Website: @(b.S("link_website") == "" ? "none" : b.S("link_website"))</p>
+        <p>Phones: @(Model.Phones.Count == 0 ? "none" : string.Join(", ", Model.Phones.Select(p => p.S("phone"))))</p>
+    </div>
+}
+
+@if (canRegister)
+{
+    <div class="card">
+        <h2>@(b == null ? "Register your business" : "Register it again")</h2>
+        <form class="cols" asp-action="RegisterBusiness" method="post">
+            <label>Business name <input name="name" required maxlength="100" value="@V("business_name")" /></label>
+            <label>Description <input name="description" maxlength="255" value="@V("description")" /></label>
+            <label>Website (optional) <input name="website" maxlength="255" value="@V("link_website")" /></label>
+            <label>Zone
+                <select name="zoneId" required>
+                    <option value="">Choose a zone…</option>
+                    @foreach (var z in Model.Zones) { <option value="@z.I("zone_id")" selected="@(b != null && b.I("zone_id") == z.I("zone_id"))">@z.S("zone_name")</option> }
+                </select></label>
+            <label>Opening hour <input name="opening" type="time" required value="@(b == null ? "09:00" : Fmt.Cell(b.V("opening_hour")))" /></label>
+            <label>Closing hour <input name="closing" type="time" required value="@(b == null ? "22:00" : Fmt.Cell(b.V("closing_hour")))" /></label>
+            <label>Expected delivery time (minutes) <input name="expectedTime" type="number" min="1" max="600" required value="@(b == null ? "30" : b.S("expected_delivery_time"))" /></label>
+            <label>Business phone (11 digits, optional) <input name="phone" pattern="[0-9]{11}" maxlength="11" inputmode="numeric" /></label>
+            <label>Type
+                <select name="businessType" id="btype" required>
+                    <option value="Restaurant" selected="@(V("business_type") != "Pharmacy")">Restaurant</option>
+                    <option value="Pharmacy" selected="@(V("business_type") == "Pharmacy")">Pharmacy</option>
+                </select></label>
+            <label class="rest">Cuisine type <input name="cuisine" maxlength="50" value="@V("cuisine_type")" /></label>
+            <label class="rest">Food category <input name="foodCategory" maxlength="50" value="@V("food_category")" /></label>
+            <label class="pharm">Pharmacy type <input name="pharmacyType" maxlength="50" value="@V("pharmacy_type")" /></label>
+            <div style="grid-column:1/-1"><button class="btn" type="submit">Send for approval</button></div>
+        </form>
+    </div>
+}
+else
+{
+    <div class="card">
+        <h2>Update hours, website and phones</h2>
+        <p class="muted">Leave a field empty to keep its current value. A phone number is added to your existing phones.</p>
+        <form class="cols" asp-action="UpdateBusiness" method="post">
+            <label>Opening hour <input name="opening" type="time" value="@Fmt.Cell(b!.V("opening_hour"))" /></label>
+            <label>Closing hour <input name="closing" type="time" value="@Fmt.Cell(b.V("closing_hour"))" /></label>
+            <label>Website <input name="website" maxlength="255" value="@b.S("link_website")" /></label>
+            <label>Add a phone (11 digits) <input name="phone" pattern="[0-9]{11}" maxlength="11" inputmode="numeric" /></label>
+            <div style="grid-column:1/-1"><button class="btn" type="submit">Save changes</button></div>
+        </form>
+    </div>
+}
+@section Scripts {
+<script>
+  var t = document.getElementById('btype');
+  function sync() {
+    if (!t) return;
+    document.querySelectorAll('.rest').forEach(function (e) { e.style.display = t.value === 'Restaurant' ? '' : 'none'; });
+    document.querySelectorAll('.pharm').forEach(function (e) { e.style.display = t.value === 'Pharmacy' ? '' : 'none'; });
+  }
+  if (t) { t.addEventListener('change', sync); sync(); }
+</script>
+}

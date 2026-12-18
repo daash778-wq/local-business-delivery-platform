@@ -1,0 +1,25 @@
+@model SearchVm
+@{ ViewData["Title"] = "Search"; }
+<h1>Search businesses</h1>
+<p class="sub">Only businesses that deliver to your active address are shown.</p>
+<form method="get" class="filter">
+    <label style="min-width:320px">Business name <input name="q" value="@Model.Q" required maxlength="100" placeholder="e.g. Pizza, Pharmacy, Koshary" autofocus /></label>
+    <button class="btn" type="submit">Search</button>
+    <a class="btn ghost" asp-action="Categories">Browse by category</a>
+</form>
+@if (Model.Searched)
+{
+    <div class="card">
+    @if (Model.Results.Count == 0) { <p class="empty">No business found for “@Model.Q”. Try another name, or check your active address.</p> }
+    else
+    {
+        <div class="grid">
+        @foreach (var r in Model.Results)
+        {
+            var match = r.IN("priority") switch { 1 => "Exact match", 2 => "Starts with your word", _ => "Contains your word" };
+            <a class="tile" asp-action="Business" asp-route-id="@r.I("business_id")"><div class="ico art">@await Html.PartialAsync("_FoodArt", Fmt.FoodKind(r.S("business_name")))</div><b>@r.S("business_name")</b><span>@Fmt.Stars(r.DN("avg_rating")) · @r.I("ratings_count") ratings</span><div><span class="pill">@match</span></div></a>
+        }
+        </div>
+    }
+    </div>
+}

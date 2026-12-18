@@ -1,0 +1,33 @@
+@model List<Row>
+@{ ViewData["Title"] = "Zones"; bool super = Context.Session.GetString("arole") == "Super Admin"; }
+<h1>Zones and delivery fees</h1>
+<div class="card">
+    <div class="tablewrap"><table>
+        <thead><tr><th>Zone</th><th>Delivery fee</th>@if (super) { <th>Change fee</th> }</tr></thead>
+        <tbody>
+        @foreach (var z in Model)
+        {
+            <tr><td><b>@z.S("zone_name")</b></td><td>@Fmt.Money(z.D("delivery_fee"))</td>
+            @if (super)
+            {
+                <td><form class="inline" asp-action="UpdateFee" method="post">
+                    <input type="hidden" name="zoneId" value="@z.I("zone_id")" />
+                    <input name="fee" type="number" step="0.01" min="0" required value="@z.D("delivery_fee").ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+                    <button class="btn small" type="submit">Save</button></form></td>
+            }
+            </tr>
+        }
+        </tbody></table></div>
+</div>
+@if (super)
+{
+    <div class="card">
+        <h2>Create a zone</h2>
+        <form class="filter" asp-action="CreateZone" method="post">
+            <label>Zone name <input name="zoneName" required maxlength="50" /></label>
+            <label>Delivery fee (EGP) <input name="fee" type="number" step="0.01" min="0" required /></label>
+            <button class="btn" type="submit">Create zone</button>
+        </form>
+    </div>
+}
+else { <p class="muted">Only a Super Admin can create zones or change fees.</p> }

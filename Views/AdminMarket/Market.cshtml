@@ -1,0 +1,35 @@
+@model MarketVm
+@{ ViewData["Title"] = "Market"; var max = Model.Products.Count == 0 ? 1 : Math.Max(1, Model.Products.Max(p => p.I("units_sold"))); }
+<h1>Market</h1>
+<p class="sub">What sells most on the platform, and which businesses do customers love or avoid?</p>
+<div class="card">
+    <h2>Top selling products</h2>
+    @if (Model.Products.Count == 0) { <p class="empty">No product was sold yet.</p> }
+    else
+    {
+        <div class="tablewrap"><table>
+            <thead><tr><th>#</th><th>Product</th><th>Business</th><th>Type</th><th>Units sold</th><th></th><th>Revenue</th></tr></thead>
+            <tbody>
+            @{ int i = 0; }
+            @foreach (var p in Model.Products)
+            {
+                i++;
+                <tr><td>@i</td><td><b>@p.S("product_name")</b></td><td>@p.S("business_name")</td><td>@p.S("business_type")</td><td>@p.I("units_sold")</td>
+                    <td><div class="bartrack"><div class="bar" style="width:@(p.I("units_sold") * 100 / max)%"></div></div></td><td>@Fmt.Money(p.D("total_revenue"))</td></tr>
+            }
+            </tbody></table></div>
+    }
+</div>
+<div class="card">
+    <h2>Business ratings</h2>
+    <div class="tablewrap"><table>
+        <thead><tr><th>Business</th><th>Average rating</th><th>Ratings</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var b in Model.Businesses)
+        {
+            var avg = b.DN("avg_rating");
+            <tr><td><b>@b.S("business_name")</b></td><td>@Fmt.Stars(avg)</td><td>@b.I("ratings_count")</td>
+                <td>@if (avg == null) { <span class="badge">No ratings</span> } else if (avg >= 4m) { <span class="badge active">❤ Loved</span> } else if (avg <= 3m) { <span class="badge suspended">Customers avoid</span> }</td></tr>
+        }
+        </tbody></table></div>
+</div>

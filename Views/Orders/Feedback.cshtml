@@ -1,0 +1,39 @@
+@model FeedbackVm
+@{ ViewData["Title"] = "Feedback"; var p = Model.Part; }
+<h1>@p.S("business_name") <span class="muted">· order #@Model.OrderId</span></h1>
+<div class="card" style="max-width:640px">
+    <h2>Rate the business</h2>
+    @if (p.I("has_feedback") == 1) { <p>✅ You already left feedback for this part. Thank you!</p> }
+    else
+    {
+        <form asp-action="SubmitFeedback" method="post" class="stack">
+            <input type="hidden" name="orderId" value="@Model.OrderId" /><input type="hidden" name="suborderId" value="@p.I("suborder_id")" />
+            <label>Headline <input name="headline" required maxlength="100" placeholder="e.g. Hot and tasty" /></label>
+            <label>Your feedback (optional) <textarea name="description" rows="3" maxlength="500"></textarea></label>
+            <label>Rating
+                <select name="rating" required>
+                    <option value="">Choose…</option><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option>
+                    <option value="3">★★★ OK</option><option value="2">★★ Poor</option><option value="1">★ Bad</option>
+                </select></label>
+            <div><button class="btn" type="submit">Send feedback</button></div>
+        </form>
+    }
+</div>
+<div class="card" style="max-width:640px">
+    <h2>Rate the rider @(p.S("rider_name") == "" ? "" : "· " + p.S("rider_name"))</h2>
+    @if (p.IN("delivery_id") == null) { <p class="muted">No rider was assigned to this part.</p> }
+    else if (p.IN("rider_rating") != null) { <p>✅ You rated your rider @p.I("rider_rating") ★. Thank you!</p> }
+    else
+    {
+        <form asp-action="RateRider" method="post" class="stack">
+            <input type="hidden" name="orderId" value="@Model.OrderId" /><input type="hidden" name="suborderId" value="@p.I("suborder_id")" />
+            <label>Rating
+                <select name="rating" required>
+                    <option value="">Choose…</option><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option>
+                    <option value="3">★★★ OK</option><option value="2">★★ Poor</option><option value="1">★ Bad</option>
+                </select></label>
+            <div><button class="btn" type="submit">Rate rider</button></div>
+        </form>
+    }
+    <p><a href="@Url.Action("Index", "Orders")">← Back to my orders</a></p>
+</div>

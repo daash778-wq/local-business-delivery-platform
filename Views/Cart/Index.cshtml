@@ -1,0 +1,44 @@
+@model CartVm
+@{ ViewData["Title"] = "My cart"; var p = Model.Profile; }
+<h1>My cart</h1>
+<p class="sub">Delivering to <b>@(p?.S("active_address") == "" ? "no address yet" : p?.S("active_address"))</b> @(p?.S("active_zone") == "" ? "" : "(" + p?.S("active_zone") + ")")</p>
+@if (p?.S("account_status") == "Blacklisted") { <div class="warn">Your account is blacklisted, so you cannot check out. Contact support.</div> }
+@if (Model.CartId == null)
+{
+    <div class="card center">
+        <h2>You have no active cart</h2>
+        @if (p?.S("active_address") == "") { <p>Add an address first.</p><a class="btn" asp-controller="Addresses" asp-action="Index">Add an address</a> }
+        else
+        {
+            <p>Create a cart for your active address, then add products from a business page.</p>
+            <form asp-action="Create" method="post" class="inline"><button class="btn" type="submit">Create a cart</button></form>
+            <a class="btn ghost" asp-controller="Browse" asp-action="Search">Find a business</a>
+        }
+    </div>
+}
+else if (Model.Items.Count == 0)
+{
+    <div class="card center"><h2>Your cart is empty</h2><p>Add products from a business page.</p>
+        <a class="btn" asp-controller="Browse" asp-action="Search">Find a business</a> <a class="btn ghost" asp-controller="Browse" asp-action="Categories">Browse by category</a></div>
+}
+else
+{
+    <div class="card">
+        <div class="tablewrap"><table>
+            <thead><tr><th>Product</th><th>Business</th><th>Qty</th><th>Note</th><th>Price</th><th>Total</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var i in Model.Items)
+            {
+                <tr>
+                    <td><b>@i.S("product_name")</b>@if (!i.B("is_available")) { <span class="badge suspended">Not available now</span> }</td>
+                    <td>@i.S("business_name")</td><td>@i.I("quantity")</td><td>@(i.S("notes") == "" ? "—" : i.S("notes"))</td>
+                    <td>@Fmt.Money(i.D("unit_price"))</td><td>@Fmt.Money(i.D("line_total"))</td>
+                    <td><form class="inline" asp-action="Remove" method="post"><input type="hidden" name="productId" value="@i.I("product_id")" /><button class="btn small ghost" type="submit">Remove</button></form></td>
+                </tr>
+            }
+            </tbody></table></div>
+        <div class="total-line big"><span>Products subtotal</span><span>@Fmt.Money(Model.Subtotal)</span></div>
+        <p class="muted">Delivery fees and your voucher are added on the next page.</p>
+        <a class="btn" asp-action="Checkout">Continue to checkout →</a>
+    </div>
+}

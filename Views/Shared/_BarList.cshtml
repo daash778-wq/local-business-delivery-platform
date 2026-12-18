@@ -1,0 +1,14 @@
+@model BarListVm
+@if (Model.Items.Count == 0) { <p class="empty">Nothing to show yet.</p> }
+else
+{
+    var max = Math.Max(1m, Model.Items.Max(i => i.Value));
+    <div class="barlist">
+    @foreach (var i in Model.Items)
+    {
+        <div class="line"><span class="name" title="@i.Label">@i.Label</span>
+            <div class="bartrack"><div class="bar" style="width:@((int)(i.Value * 100 / max))%"></div></div>
+            <b>@i.Text</b></div>
+    }
+    </div>
+}

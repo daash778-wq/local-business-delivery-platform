@@ -1,0 +1,87 @@
+@model CheckoutVm
+@{
+    ViewData["Title"] = "Checkout";
+    var wallet = Model.Profile?.D("wallet_balance") ?? 0;
+    var validCards = Model.Cards.Where(c => c.DT("expiration_date") >= DateTime.Today).ToList();
+}
+<h1>Checkout</h1>
+<p class="sub">Delivering to <b>@Model.Profile?.S("active_address")</b> (@Model.Profile?.S("active_zone")). Here is exactly what you will pay, and why.</p>
+@if (Model.HasUnavailable) { <div class="warn">Some products in your cart are not available now. Remove them in your cart, or checkout will be refused.</div> }
+
+<div class="steps-head"><span>✓ Cart</span><span class="on">2 · Checkout</span><span>3 · On its way</span></div>
+<div class="co-grid">
+<div class="co-main">
+<div class="card">
+    <h2>1. Your order, business by business</h2>
+    @foreach (var g in Model.Groups)
+    {
+        <h3>@g.Business</h3>
+        <div class="tablewrap"><table>
+            <tbody>
+            @foreach (var i in g.Items)
+            {
+                <tr><td>@i.S("product_name") × @i.I("quantity") @if (i.S("notes") != "") { <span class="pill">@i.S("notes")</span> }</td><td style="text-align:right">@Fmt.Money(i.D("line_total"))</td></tr>
+            }
+            </tbody></table></div>
+        <div class="total-line"><span>Products from @g.Business</span><span>@Fmt.Money(g.Subtotal)</span></div>
+        <div class="total-line"><span>Delivery fee (one rider per business)</span><span>@Fmt.Money(g.Fee)</span></div>
+    }
+</div>
+<div class="card">
+    <h2>2. Voucher</h2>
+    <form method="get" class="filter">
+        <label>Use a voucher
+            <select name="voucherId" onchange="this.form.submit()">
+                <option value="">No voucher</option>
+                @foreach (var v in Model.Vouchers)
+                {
+                    <option value="@v.I("voucher_id")" selected="@(Model.VoucherId == v.I("voucher_id"))">@v.S("promo_code") — @(v.B("is_percentage") ? v.D("amount").ToString("0.##") + "%" : Fmt.Money(v.D("amount"))) (until @Fmt.Cell(v.V("expiry_date")))</option>
+                }
+            </select></label>
+        <noscript><button class="btn" type="submit">Apply</button></noscript>
+    </form>
+    @if (Model.Vouchers.Count == 0) { <p class="muted">You have no usable voucher.</p> }
+</div>
+<div class="card">
+    <h2>3. Payment</h2>
+    <form id="payform" asp-action="Checkout" method="post" class="stack" style="max-width:none">
+        <input type="hidden" name="voucherId" value="@Model.VoucherId" />
+        <div class="paycards">
+            <label class="paycard"><span class="pc-top"><span class="pc-ico">💵</span><input type="radio" name="method" value="Cash" checked /></span>
+                <b>Cash</b><span class="muted">Pay the rider at your door</span></label>
+            <label class="paycard"><span class="pc-top"><span class="pc-ico">👛</span><input type="radio" name="method" value="Wallet" /></span>
+                <b>Wallet</b><span class="muted">Balance @Fmt.Money(wallet)</span>@if (wallet < Model.Total) { <span class="badge suspended">Not enough</span> }</label>
+            <label class="paycard"><span class="pc-top"><span class="pc-ico">💳</span><input type="radio" name="method" value="Card" /></span>
+                <b>Card</b><span class="muted">One of your saved cards</span></label>
+        </div>
+        <label id="cardbox" style="display:none">Choose a saved card
+            <select name="cardId">
+                @foreach (var c in validCards) { <option value="@c.I("card_id")">•••• @c.S("last_four_digits") — @c.S("card_holder_name")</option> }
+            </select>
+            @if (validCards.Count == 0) { <span class="muted">You have no valid card. <a asp-controller="Cards" asp-action="Index">Save a card</a></span> }
+        </label>
+        <div class="row">
+            <button class="btn" type="submit">Place order · @Fmt.Money(Model.Total)</button>
+            <a class="btn ghost" asp-action="Index">Back to cart</a>
+        </div>
+    </form>
+</div>
+</div>
+<aside class="co-side">
+<div class="card receipt">
+    <h2>Your receipt</h2>
+    <div class="total-line"><span>Products (all businesses)</span><span>@Fmt.Money(Model.Subtotal)</span></div>
+    <div class="total-line"><span>Delivery fees (@Model.Groups.Count × @Fmt.Money(Model.Groups.Count == 0 ? 0 : Model.Groups[0].Fee))</span><span>@Fmt.Money(Model.Fees)</span></div>
+    @if (Model.VoucherId != null) { <div class="total-line"><span>Voucher: @Model.VoucherText</span><span>− @Fmt.Money(Model.Discount)</span></div> }
+    <div class="total-line big"><span>You pay</span><span>@Fmt.Money(Model.Total)</span></div>
+    <p class="muted" style="margin:10px 0 0;font-size:13px">One rider per business, so each business adds its own delivery fee. Your voucher only lowers the products.</p>
+</div>
+</aside>
+</div>
+@section Scripts {
+<script>
+  var radios = document.querySelectorAll('input[name=method]'), box = document.getElementById('cardbox');
+  function sync() { var m = document.querySelector('input[name=method]:checked').value; box.style.display = m === 'Card' ? '' : 'none'; }
+  radios.forEach(function (r) { r.addEventListener('change', sync); }); sync();
+</script>
+}

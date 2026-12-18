@@ -1,0 +1,65 @@
+@model DashboardVm
+@{
+    var s = Model.Snapshot;
+    int maxZ = Math.Max(1, Model.ZoneOrders.Count == 0 ? 1 : Model.ZoneOrders.Max(z => z.Value));
+    int maxP = Math.Max(1, Model.TopProducts.Count == 0 ? 1 : Model.TopProducts.Max(p => p.I("units_sold")));
+}
+<h2 id="sec-health">Platform dashboard</h2>
+@if (Model.Mismatches.Count > 0)
+{
+    <div class="warn">
+        <b>⚠ @Model.Mismatches.Count order(s) have totals that do not match.</b>
+        The order total, its parts or its payment disagree. Check them before closing the day.
+        <div class="tablewrap" style="margin-top:10px"><table>
+            <thead><tr><th>Order</th><th>Expected total</th><th>Order total</th><th>Payment</th></tr></thead>
+            <tbody>
+            @foreach (var m in Model.Mismatches)
+            {
+                <tr><td>#@m.S("order_id")</td><td>@Fmt.Money(m.D("expected_total"))</td><td>@Fmt.Money(m.D("order_total"))</td>
+                    <td>@(m.V("payment_amount") == null ? "No payment" : Fmt.Money(m.D("payment_amount")))</td></tr>
+            }
+            </tbody></table></div>
+    </div>
+}
+else
+{
+    <div class="flash ok" style="font-weight:600">✔ All order totals match their payments. The platform looks healthy.</div>
+}
+@if (s != null)
+{
+    <div id="sec-stats" class="stats">
+        <div class="stat"><span class="si">🏬</span><b>@s.I("active_businesses")</b><span>Active businesses</span></div>
+        <div class="stat"><span class="si">🏍️</span><b>@s.I("available_riders")</b><span>Riders available now</span></div>
+        <div class="stat"><span class="si">🧾</span><b>@s.I("orders_today")</b><span>Orders today</span></div>
+        <div class="stat"><span class="si">⏱️</span><b>@(s.DN("avg_delivery_time_today") == null ? "—" : s.D("avg_delivery_time_today").ToString("0.#") + " min")</b><span>Avg delivery time today</span></div>
+        <div class="stat"><span class="si">💰</span><b>@Fmt.Money(Model.EarnedToday)</b><span>Platform earned today</span></div>
+        <div class="stat"><span class="si">👎</span><b>@s.I("low_ratings_today")</b><span>Low ratings today (1–2 ★)</span></div>
+    </div>
+    @if (s.I("available_riders") == 0) { <div class="warn">⚠ No rider is available. Customers cannot check out until a rider goes online.</div> }
+    @if (s.I("low_ratings_today") > 0) { <div class="warn">⚠ Customers left @s.I("low_ratings_today") low rating(s) today.</div> }
+}
+<div class="stats">
+    <a class="stat" style="text-decoration:none;color:inherit" asp-controller="AdminAccounts" asp-action="Approvals"><span class="si">📝</span><b>@Model.PendingApprovals</b><span>Businesses waiting for approval</span></a>
+    <a class="stat" style="text-decoration:none;color:inherit" asp-controller="AdminVouchers" asp-action="Blacklist"><span class="si">🚫</span><b>@Model.Blacklisted</b><span>Blacklisted customers</span></a>
+    <a class="stat" style="text-decoration:none;color:inherit" asp-controller="AdminVouchers" asp-action="Vouchers"><span class="si">🎟️</span><b>@Model.ActiveVouchers</b><span>Active vouchers</span></a>
+</div>
+<div id="sec-charts" class="dash-grid" style="margin-bottom:24px">
+    <div class="card">
+        <h2>Orders per zone <span class="muted" style="font-size:13px">last 120 days</span></h2>
+        @foreach (var z in Model.ZoneOrders.OrderByDescending(x => x.Value))
+        {
+            <div class="mini"><span class="lbl">@z.Key</span><div class="bartrack"><div class="bar" style="width:@(z.Value * 100 / maxZ)%"></div></div><span class="val">@z.Value</span></div>
+        }
+        @if (Model.ZoneOrders.Count == 0) { <p class="empty">No zones yet.</p> }
+        <a asp-controller="AdminZones" asp-action="Compare">Compare zones in detail →</a>
+    </div>
+    <div class="card">
+        <h2>Best sellers</h2>
+        @foreach (var p in Model.TopProducts)
+        {
+            <div class="mini"><span class="lbl" title="@p.S("business_name")">@p.S("product_name")</span><div class="bartrack"><div class="bar teal" style="width:@(p.I("units_sold") * 100 / maxP)%"></div></div><span class="val">@p.I("units_sold")</span></div>
+        }
+        @if (Model.TopProducts.Count == 0) { <p class="empty">Nothing sold yet.</p> }
+        <a asp-controller="AdminMarket" asp-action="Market">See the whole market →</a>
+    </div>
+</div>

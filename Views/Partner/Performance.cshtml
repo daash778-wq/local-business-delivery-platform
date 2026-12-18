@@ -1,0 +1,42 @@
+@model PartnerPerformanceVm
+@{
+    ViewData["Title"] = "Performance";
+    decimal total = Model.Sales.Sum(s => s.D("revenue_per_product"));
+    decimal max = Model.Sales.Count == 0 ? 1 : Math.Max(1, Model.Sales.Max(s => s.D("revenue_per_product")));
+    var fb = Model.Feedback;
+}
+<h1>My business performance</h1>
+<p class="sub">Which products bring my revenue in a period, and what do customers think of me?</p>
+@if (!Model.HasBusiness) { <div class="card"><p>Register your business first to see its performance.</p><a class="btn" asp-action="Business">My business</a></div> }
+else
+{
+    @await Html.PartialAsync("_DateRange", new DateRangeVm(Model.From, Model.To))
+    <div class="card">
+        <h2>Revenue by product <span class="muted">· total @Fmt.Money(total)</span></h2>
+        @if (Model.Sales.Count == 0) { <p class="empty">No sales in this period.</p> }
+        else
+        {
+            <div class="tablewrap"><table>
+                <thead><tr><th>Product</th><th>Units sold</th><th>Revenue</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var s in Model.Sales)
+                {
+                    <tr><td><b>@s.S("product_name")</b></td><td>@s.I("units_sold")</td><td>@Fmt.Money(s.D("revenue_per_product"))</td>
+                        <td><div class="bartrack"><div class="bar" style="width:@((int)(s.D("revenue_per_product") * 100 / max))%"></div></div></td></tr>
+                }
+                </tbody></table></div>
+        }
+    </div>
+    <div class="card">
+        <h2>What customers think of me</h2>
+        @if (fb == null || fb.I("number_of_feedbacks") == 0) { <p class="empty">No customer feedback yet.</p> }
+        else
+        {
+            <div class="stats">
+                <div class="stat"><b>@Fmt.Stars(fb.DN("avg_rating"))</b><span>Average rating</span></div>
+                <div class="stat"><b>@fb.I("number_of_feedbacks")</b><span>Feedbacks</span></div>
+            </div>
+            @await Html.PartialAsync("_StarBars", fb)
+        }
+    </div>
+}

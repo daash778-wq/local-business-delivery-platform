@@ -1,0 +1,78 @@
+@model PartnerProductsVm
+@{
+    ViewData["Title"] = "My products";
+    var e = Model.Editing;
+    var ci = System.Globalization.CultureInfo.InvariantCulture;
+}
+<h1>My products</h1>
+@if (Model.Biz == null)
+{
+    <div class="card"><p>You need a business before you can add products.</p><a class="btn" asp-action="Business">Register my business</a></div>
+}
+else
+{
+    <div class="card">
+        <h2>@(e == null ? "Add a product" : "Edit " + e.S("product_name"))</h2>
+        <form class="cols" asp-action="SaveProduct" method="post">
+            <input type="hidden" name="productId" value="@(e?.S("product_id"))" />
+            <label>Name <input name="name" required maxlength="100" value="@e?.S("product_name")" /></label>
+            <label>Description <input name="description" maxlength="255" value="@e?.S("description")" /></label>
+            <label>Category <input name="category" required maxlength="50" list="cats" value="@e?.S("category")" />
+                <datalist id="cats">@foreach (var c in Model.Products.Select(p => p.S("category")).Distinct()) { <option value="@c"></option> }</datalist></label>
+            <label>Price (EGP) <input name="price" type="number" step="0.01" min="0.01" required value="@(e == null ? "" : e.D("price").ToString("0.00", ci))" /></label>
+            <label>Availability
+                <select name="available">
+                    <option value="true" selected="@(e == null || e.B("is_available"))">Available</option>
+                    <option value="false" selected="@(e != null && !e.B("is_available"))">Not available</option>
+                </select></label>
+            <div style="grid-column:1/-1" class="row">
+                <button class="btn" type="submit">@(e == null ? "Add product" : "Save changes")</button>
+                @if (e != null) { <a class="btn ghost" asp-action="Products">Cancel</a> }
+            </div>
+        </form>
+    </div>
+    <div class="card">
+        <h2>Products of @Model.Biz.S("business_name")</h2>
+        @if (Model.Products.Count == 0) { <p class="empty">No product yet. Add your first one above.</p> }
+        else
+        {
+            <div class="tablewrap"><table>
+                <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Discount</th><th>Customer pays</th><th>Status</th><th>Discount (EGP)</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.Products)
+                {
+                    var avail = p.B("is_available");
+                    <tr>
+                        <td><b>@p.S("product_name")</b><div class="muted">@p.S("description")</div></td>
+                        <td>@p.S("category")</td><td>@Fmt.Money(p.D("price"))</td>
+                        <td>@(p.D("discount_amount") > 0 ? Fmt.Money(p.D("discount_amount")) : "—")</td>
+                        <td><b>@Fmt.Money(p.D("final_price"))</b></td>
+                        <td><span class="badge @(avail ? "active" : "suspended")">@(avail ? "Available" : "Off")</span></td>
+                        <td>
+                            <form class="inline" asp-action="SetPromo" method="post">
+                                <input type="hidden" name="id" value="@p.I("product_id")" />
+                                <input name="discount" type="number" step="0.01" min="0" style="width:90px" required value="@p.D("discount_amount").ToString("0.00", ci)" />
+                                <button class="btn small" type="submit">Set</button>
+                            </form>
+                            @if (p.D("discount_amount") > 0)
+                            {
+                                <form class="inline" asp-action="SetPromo" method="post" data-confirm="Remove the discount of @p.S("product_name")? Customers will pay the full price.">
+                                    <input type="hidden" name="id" value="@p.I("product_id")" /><input type="hidden" name="discount" value="0" />
+                                    <button class="btn small ghost" type="submit">Remove</button>
+                                </form>
+                            }
+                        </td>
+                        <td class="row">
+                            <a class="btn small ghost" asp-action="Products" asp-route-edit="@p.I("product_id")">Edit</a>
+                            <form class="inline" asp-action="ToggleProduct" method="post"
+                                  data-confirm="@(avail ? "Deactivate " + p.S("product_name") + "? Customers will not be able to order it." : "Make " + p.S("product_name") + " available again?")">
+                                <input type="hidden" name="id" value="@p.I("product_id")" /><input type="hidden" name="available" value="@(avail ? "false" : "true")" />
+                                <button class="btn small @(avail ? "ghost" : "good")" type="submit">@(avail ? "Deactivate" : "Reactivate")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </div>
+}

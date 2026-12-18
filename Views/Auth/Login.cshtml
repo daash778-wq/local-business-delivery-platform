@@ -1,0 +1,19 @@
+@{
+    var role = (string)ViewData["Role"]!;
+    ViewData["Title"] = role + " login";
+}
+<div class="card center">
+    <div style="font-size:54px">@(role == "Admin" ? "🛡️" : role == "Partner" ? "🏪" : role == "Rider" ? "🏍️" : "🛍️")</div>
+    <h2>@role login</h2>
+    <form class="stack" asp-controller="Auth" asp-action="Login" method="post" style="text-align:left">
+        <input type="hidden" name="role" value="@role" />
+        <label>Username <input name="username" required autofocus autocomplete="username" /></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+        <button class="btn" type="submit">Log in</button>
+    </form>
+    @if (role != "Admin")
+    {
+        <p class="muted">No account yet? <a asp-controller="Auth" asp-action="Register" asp-route-role="@role">Register</a></p>
+    }
+    <p><a href="/">← Back to the start page</a></p>
+</div>
